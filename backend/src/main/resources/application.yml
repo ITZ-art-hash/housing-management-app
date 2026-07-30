@@ -1,0 +1,91 @@
+spring:
+  profiles:
+    active: dev
+
+  threads:
+    virtual:
+      enabled: true
+
+  jpa:
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+
+  jackson:
+    time-zone: UTC
+
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 5MB
+
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+server:
+  port: 8080
+  error:
+    include-message: never
+    include-stacktrace: never
+
+# Secure by default: API docs are opt-in per profile (dev only).
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+app:
+  swagger:
+    public: false
+  jwt:
+    # No default on purpose: the app must fail fast when JWT_SECRET is unset.
+    # The dev profile provides a local-only fallback.
+    secret: ${JWT_SECRET}
+    access-token-expiration-ms: 900000       # 15 minutes
+    refresh-token-expiration-ms: 604800000   # 7 days
+  rate-limit:
+    auth:
+      max-requests: 20
+      window-seconds: 60
+  email-verification:
+    token-expiration-hours: 24
+  password-reset:
+    token-expiration-hours: 1
+  cloudinary:
+    # No defaults on purpose: the app must fail fast when these are unset.
+    # The dev profile provides local-only fallbacks.
+    cloud-name: ${CLOUDINARY_CLOUD_NAME}
+    api-key: ${CLOUDINARY_API_KEY}
+    api-secret: ${CLOUDINARY_API_SECRET}
+  mail:
+    # Off by default so local/dev environments never need real SMTP creds —
+    # flip on (and provide spring.mail.* below) once a real mailbox exists.
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:no-reply@housingmanagement.com}
+  nominatim:
+    # Free OpenStreetMap geocoding — no API key. Their usage policy just asks for an
+    # identifying User-Agent and no hammering of identical queries (GeocodingService caches).
+    base-url: ${NOMINATIM_BASE_URL:https://nominatim.openstreetmap.org}
+    user-agent: ${NOMINATIM_USER_AGENT:HousingManagementApp/1.0}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when_authorized

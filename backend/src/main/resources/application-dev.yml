@@ -1,0 +1,39 @@
+spring:
+  # Local-only secrets file, git-ignored, sitting next to pom.xml (backend/application-secrets.yml).
+  # Loaded on top of this profile so the app works regardless of whether the current shell has
+  # picked up CLOUDINARY_API_SECRET as an OS environment variable — `optional:` means nothing
+  # breaks if the file is absent (e.g. in CI or prod, where the real env var is set instead).
+  config:
+    import: optional:file:./application-secrets.yml
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/housing_db
+    username: postgres
+    password: password
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: true
+
+  flyway:
+    enabled: true
+
+app:
+  swagger:
+    public: true
+  jwt:
+    secret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+  cloudinary:
+    cloud-name: ${CLOUDINARY_CLOUD_NAME:mjdc0in1}
+    api-key: ${CLOUDINARY_API_KEY:384788422941131}
+    # No default on purpose: the API secret must never live in a source file.
+    # Set CLOUDINARY_API_SECRET as a real environment variable (see below).
+    api-secret: ${CLOUDINARY_API_SECRET}
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

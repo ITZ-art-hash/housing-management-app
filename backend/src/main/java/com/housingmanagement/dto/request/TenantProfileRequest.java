@@ -1,0 +1,70 @@
+package com.housingmanagement.dto.request;
+
+import com.housingmanagement.enums.CleanlinessLevel;
+import com.housingmanagement.enums.CommunityEnvironment;
+import com.housingmanagement.enums.LocationRating;
+import com.housingmanagement.enums.PetsPreference;
+import com.housingmanagement.enums.SleepSchedule;
+import com.housingmanagement.enums.SmokingPreference;
+import com.housingmanagement.enums.SocialEnvironment;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+
+import java.math.BigDecimal;
+
+public record TenantProfileRequest(
+
+        @NotBlank(message = "Phone number is required")
+        @Pattern(regexp = "\\d{10}", message = "Phone number must be exactly 10 digits")
+        String phone,
+
+        @NotBlank(message = "Email is required")
+        @Email(message = "Invalid email format")
+        String email,
+
+        @NotNull(message = "Budget is required")
+        @DecimalMin(value = "0.0", message = "Budget must be zero or greater")
+        BigDecimal budget,
+
+        @NotNull(message = "Preferred minimum bedrooms is required")
+        @Min(value = 1, message = "Preferred minimum bedrooms must be at least 1")
+        Integer preferredBedroomsMin,
+
+        @NotNull(message = "Preferred maximum bedrooms is required")
+        @Min(value = 1, message = "Preferred maximum bedrooms must be at least 1")
+        Integer preferredBedroomsMax,
+
+        @NotNull(message = "Prefers pool is required")
+        Boolean prefersPool,
+
+        LocationRating preferredLocationRating,
+
+        CommunityEnvironment preferredCommunityEnvironment,
+
+        SocialEnvironment preferredSocialEnvironment,
+
+        @DecimalMin(value = "0.0", message = "Max distance to healthcare must be zero or greater")
+        Double maxDistanceHealthcare,
+
+        @DecimalMin(value = "0.0", message = "Max distance to education must be zero or greater")
+        Double maxDistanceEducation,
+
+        @DecimalMin(value = "0.0", message = "Max distance to roads must be zero or greater")
+        Double maxDistanceRoads,
+
+        @NotNull(message = "Seeking roommate is required")
+        Boolean seekingRoommate,
+
+        CleanlinessLevel cleanlinessLevel,
+
+        SleepSchedule sleepSchedule,
+
+        SmokingPreference smokingPreference,
+
+        PetsPreference petsPreference
+) {
+}
