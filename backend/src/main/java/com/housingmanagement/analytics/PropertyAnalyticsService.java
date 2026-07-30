@@ -26,6 +26,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class PropertyAnalyticsService {
 
+    // test
     private final PropertyRepository propertyRepository;
     private final TenantProfileRepository tenantProfileRepository;
 
