@@ -280,6 +280,9 @@ export default function PropertySearchPage() {
             longitude={filters.landmarkLng}
             fallbackAddress={profileAddress}
             fallbackCityCenter={FALLBACK_CITY_CENTER}
+            compact
+            requireClickToScroll
+            smoothZoom
             onChange={({ latitude, longitude }) =>
               setFilters((f) => ({ ...f, landmarkLat: String(latitude), landmarkLng: String(longitude) }))}
           />

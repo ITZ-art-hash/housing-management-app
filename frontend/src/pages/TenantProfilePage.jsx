@@ -6,6 +6,7 @@ import { uploadDocumentToCloudinary } from '../api/cloudinary.js'
 import { apiErrorMessage } from '../api/errors.js'
 import RequiredMark from '../components/RequiredMark.jsx'
 import GuarantorDocumentUploader from '../components/GuarantorDocumentUploader.jsx'
+import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import Toast from '../components/Toast.jsx'
 
 const VERIFICATION_BADGES = [
@@ -73,6 +74,7 @@ export default function TenantProfilePage() {
   const [documents, setDocuments] = useState([])
   const [docUploading, setDocUploading] = useState(false)
   const [docError, setDocError] = useState(null)
+  const [confirmDeleteDocId, setConfirmDeleteDocId] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [saving, setSaving] = useState(false)
@@ -128,6 +130,12 @@ export default function TenantProfilePage() {
     } catch (err) {
       setDocError(apiErrorMessage(err, 'Failed to delete document'))
     }
+  }
+
+  const confirmDocumentDelete = async () => {
+    const documentId = confirmDeleteDocId
+    setConfirmDeleteDocId(null)
+    await handleDocumentDelete(documentId)
   }
 
   const handleChange = (field) => (e) => {
@@ -368,10 +376,21 @@ export default function TenantProfilePage() {
               documents={documents}
               uploading={docUploading}
               onFilesSelected={handleDocumentFilesSelected}
-              onRemove={handleDocumentDelete}
+              onRemove={(documentId) => setConfirmDeleteDocId(documentId)}
             />
           </div>
         </>
+      )}
+
+      {confirmDeleteDocId && (
+        <ConfirmDialog
+          title="Delete Document"
+          message="Are you sure you want to delete this guarantor document? This action cannot be undone."
+          confirmLabel="Delete"
+          danger
+          onConfirm={confirmDocumentDelete}
+          onCancel={() => setConfirmDeleteDocId(null)}
+        />
       )}
 
       {error && <p className="error">{error}</p>}

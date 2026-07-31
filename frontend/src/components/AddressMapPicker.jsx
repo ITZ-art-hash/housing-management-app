@@ -96,7 +96,17 @@ function MapResizeHandler({ fullscreen }) {
 const WHEEL_PX_PER_ZOOM_LEVEL = 500
 const MAX_ZOOM_STEP_PER_TICK = 0.05
 
-function CooperativeScrollZoom({ onUnmodifiedScroll }) {
+// When `requireClickToScroll` is set, the whole cooperative pan/zoom behavior below only takes
+// over the wheel event once the user has clicked inside the map (`active` true) — until then the
+// wheel event is left completely alone so the underlying page scrolls normally, matching the
+// "click inside to activate / click outside to release" interaction used on the Property Search
+// map. When the prop isn't set (e.g. the property-form address picker), `active` is always true
+// and this behaves exactly as before.
+//
+// `wheelPxPerZoomLevel` (equivalent to Leaflet's native ScrollWheelZoom option of the same name,
+// which is unused here since scrollWheelZoom is disabled in favor of this handler) controls how
+// many wheel pixels correspond to one full zoom level — lower is more sensitive/faster.
+function CooperativeScrollZoom({ onUnmodifiedScroll, active, wheelPxPerZoomLevel = WHEEL_PX_PER_ZOOM_LEVEL }) {
   const map = useMap()
 
   // `onUnmodifiedScroll` is a new function reference on every AddressMapPicker render (it's
@@ -108,9 +118,26 @@ function CooperativeScrollZoom({ onUnmodifiedScroll }) {
   const onUnmodifiedScrollRef = useRef(onUnmodifiedScroll)
   onUnmodifiedScrollRef.current = onUnmodifiedScroll
 
+  // Same ref treatment for `active` — read fresh inside the wheel handler without tearing the
+  // listener down and rebuilding it every time the user clicks in/out of the map.
+  const activeRef = useRef(active)
+  activeRef.current = active
+
+  const wheelPxPerZoomLevelRef = useRef(wheelPxPerZoomLevel)
+  wheelPxPerZoomLevelRef.current = wheelPxPerZoomLevel
+
   useEffect(() => {
     map.scrollWheelZoom.disable()
     const container = map.getContainer()
+    // Tracks the "true" continuous zoom target ourselves rather than reading it back from
+    // map.getZoom() each frame. Leaflet's setView/setZoomAround always round the zoom it's given
+    // to the nearest zoomSnap multiple (see Map._limitZoom) — with a coarse fractional zoomSnap
+    // (e.g. 0.25, used for the smooth-zoom Property Search map) that means a small per-tick delta
+    // added on top of the already-snapped map.getZoom() keeps rounding back down to the same
+    // displayed value, and the zoom appears to "stick" instead of smoothly progressing. Keeping
+    // our own unsnapped running total sidesteps that: we always accumulate the real continuous
+    // value here, and only the on-screen level gets (harmlessly) snapped by Leaflet for display.
+    let virtualZoom = map.getZoom()
     let pendingDelta = 0
     let pendingPoint = null
     let rafId = null
@@ -122,13 +149,15 @@ function CooperativeScrollZoom({ onUnmodifiedScroll }) {
         // can land in the same animation frame (a fast trackpad gesture especially), and summing
         // their already-clamped deltas could still add up to more than one step per frame.
         const clampedTotal = Math.max(-MAX_ZOOM_STEP_PER_TICK, Math.min(MAX_ZOOM_STEP_PER_TICK, pendingDelta))
-        map.setZoomAround(pendingPoint, map.getZoom() + clampedTotal, { animate: false })
+        virtualZoom = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), virtualZoom + clampedTotal))
+        map.setZoomAround(pendingPoint, virtualZoom, { animate: false })
       }
       pendingDelta = 0
       pendingPoint = null
     }
 
     const onWheel = (e) => {
+      if (!activeRef.current) return // not activated yet — let the page scroll as normal
       e.preventDefault()
       if (!e.ctrlKey && !e.metaKey) {
         // Two-finger trackpad swipe (or a plain mouse wheel): pan instead of zoom or scrolling
@@ -138,7 +167,7 @@ function CooperativeScrollZoom({ onUnmodifiedScroll }) {
         onUnmodifiedScrollRef.current()
         return
       }
-      pendingDelta += -e.deltaY / WHEEL_PX_PER_ZOOM_LEVEL
+      pendingDelta += -e.deltaY / wheelPxPerZoomLevelRef.current
       pendingPoint = map.mouseEventToContainerPoint(e)
       if (!rafId) rafId = requestAnimationFrame(flush)
     }
@@ -153,7 +182,28 @@ function CooperativeScrollZoom({ onUnmodifiedScroll }) {
   return null
 }
 
-export default function AddressMapPicker({ latitude, longitude, onChange, fallbackAddress, fallbackCityCenter }) {
+// Sets `scrollActive` true the moment the user clicks anywhere inside the map — used together
+// with a document-level "click outside" listener (in AddressMapPicker) to implement the
+// click-to-activate scroll zoom required on the Property Search map.
+function ScrollActivator({ enabled, onActivate }) {
+  useMapEvents({
+    click() {
+      if (enabled) onActivate()
+    },
+  })
+  return null
+}
+
+export default function AddressMapPicker({
+  latitude,
+  longitude,
+  onChange,
+  fallbackAddress,
+  fallbackCityCenter,
+  compact = false,
+  requireClickToScroll = false,
+  smoothZoom = false,
+}) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
   const [searching, setSearching] = useState(false)
@@ -161,6 +211,9 @@ export default function AddressMapPicker({ latitude, longitude, onChange, fallba
   const [fullscreen, setFullscreen] = useState(false)
   const [scrollHint, setScrollHint] = useState(false)
   const [geolocationFailed, setGeolocationFailed] = useState(false)
+  // Only meaningful when requireClickToScroll is set — starts disabled and flips on/off as the
+  // user clicks inside/outside the map container (see the two effects below).
+  const [scrollActive, setScrollActive] = useState(!requireClickToScroll)
   const debounceRef = useRef(null)
   const mapWrapperRef = useRef(null)
   const autoLocateAttempted = useRef(false)
@@ -169,6 +222,20 @@ export default function AddressMapPicker({ latitude, longitude, onChange, fallba
   const lastHintResetRef = useRef(0)
 
   useBodyScrollLock(fullscreen)
+
+  // Click-to-scroll-zoom: clicking outside the map container deactivates scroll zoom again.
+  // Only wired up when requireClickToScroll is set — other AddressMapPicker usages (e.g. the
+  // property-form address picker) keep the map always scroll-active as before.
+  useEffect(() => {
+    if (!requireClickToScroll) return undefined
+    const onDocumentClick = (e) => {
+      if (mapWrapperRef.current && !mapWrapperRef.current.contains(e.target)) {
+        setScrollActive(false)
+      }
+    }
+    document.addEventListener('click', onDocumentClick)
+    return () => document.removeEventListener('click', onDocumentClick)
+  }, [requireClickToScroll])
 
   useEffect(() => () => clearTimeout(debounceRef.current), [])
   useEffect(() => () => clearTimeout(scrollHintTimeoutRef.current), [])
@@ -305,6 +372,14 @@ export default function AddressMapPicker({ latitude, longitude, onChange, fallba
     mapWrapperRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 
+  // Fractional zoomSnap/zoomDelta give continuous, sub-integer zoom steps instead of harsh whole
+  // levels — opted into per-instance via `smoothZoom` (Property Search) rather than switched on
+  // globally, so the property-form address picker keeps its existing, even finer-grained 0.05
+  // step (matched to MAX_ZOOM_STEP_PER_TICK for near-continuous wheel zoom).
+  const zoomSnap = smoothZoom ? 0.25 : 0.05
+  const zoomDelta = smoothZoom ? 0.5 : 0.05
+  const wheelPxPerZoomLevel = smoothZoom ? 120 : WHEEL_PX_PER_ZOOM_LEVEL
+
   return (
     <div className="address-map-picker">
       <div className="address-map-latlng-row">
@@ -340,7 +415,7 @@ export default function AddressMapPicker({ latitude, longitude, onChange, fallba
       {searchError && <p className="error">{searchError}</p>}
 
       <div
-        className={`address-map-container${fullscreen ? ' fullscreen' : ''}`}
+        className={`address-map-container${fullscreen ? ' fullscreen' : ''}${compact ? ' compact' : ''}`}
         ref={mapWrapperRef}
       >
         <div className="address-map-search-overlay">
@@ -373,13 +448,19 @@ export default function AddressMapPicker({ latitude, longitude, onChange, fallba
           {fullscreen ? <CollapseIcon /> : <ExpandIcon />}
         </button>
 
-        {scrollHint && <div className="address-map-scroll-hint">Use Ctrl / ⌘ + scroll to zoom the map</div>}
+        {requireClickToScroll && !scrollActive && (
+          <div className="address-map-scroll-hint">Click the map to enable scroll zoom</div>
+        )}
+        {scrollActive && scrollHint && <div className="address-map-scroll-hint">Use Ctrl / ⌘ + scroll to zoom the map</div>}
 
         <MapContainer
           center={position ?? DEFAULT_CENTER}
           zoom={position ? PIN_ZOOM : DEFAULT_ZOOM}
-          zoomSnap={0.05}
-          zoomDelta={0.05}
+          zoomSnap={zoomSnap}
+          zoomDelta={zoomDelta}
+          zoomAnimation
+          zoomAnimationThreshold={4}
+          easeLinearity={0.25}
           scrollWheelZoom={false}
           dragging={true}
           touchZoom={true}
@@ -390,8 +471,13 @@ export default function AddressMapPicker({ latitude, longitude, onChange, fallba
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
           <ClickToPlace onPlace={handlePlace} />
+          <ScrollActivator enabled={requireClickToScroll && !scrollActive} onActivate={() => setScrollActive(true)} />
           <RecenterOnChange position={position} />
-          <CooperativeScrollZoom onUnmodifiedScroll={handleUnmodifiedScroll} />
+          <CooperativeScrollZoom
+            onUnmodifiedScroll={handleUnmodifiedScroll}
+            active={scrollActive}
+            wheelPxPerZoomLevel={wheelPxPerZoomLevel}
+          />
           <MapResizeHandler fullscreen={fullscreen} />
           {position && (
             <Marker

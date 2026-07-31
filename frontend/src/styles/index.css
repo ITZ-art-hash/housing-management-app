@@ -867,6 +867,14 @@ button.view-matches-btn { color: #2d1b4e; }
   transform: translate3d(0, 0, 0); /* promotes to its own GPU-composited layer so pan/zoom */
   will-change: transform;          /* repaints don't get bundled into the page's main layout pass */
 }
+/* Property Search's landmark map — 70% of the default container height (width stays 100%),
+   used together with the click-to-activate scroll zoom behavior in AddressMapPicker. */
+.address-map-container.compact {
+  aspect-ratio: 16 / 6.3; /* 16/9 scaled to 70% height for the same width */
+  min-height: 175px; /* 70% of the base 250px */
+  max-height: 315px; /* 70% of the base 450px */
+}
+
 .address-map-container .leaflet-container {
   height: 100%;
   width: 100%;
