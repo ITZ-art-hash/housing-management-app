@@ -448,6 +448,10 @@ textarea {
 .checkbox-label { flex-direction: row !important; align-items: center; gap: 0.5rem !important; }
 .checkbox-label input { width: auto; }
 
+/* Groups two or more checkbox labels onto the same row within a .form-grid, instead of each
+   one claiming its own full grid cell and leaving a near-empty row/column behind it. */
+.checkbox-inline-group { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+
 .filters-panel {
   display: grid;
   grid-template-columns: 1fr;

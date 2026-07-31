@@ -579,14 +579,16 @@ export default function PropertiesPage() {
                 ))}
               </select>
             </label>
-            <label className="checkbox-label">
-              <input type="checkbox" checked={form.hasPool} onChange={handleChange('hasPool')} />
-              Has pool
-            </label>
-            <label className="checkbox-label">
-              <input type="checkbox" checked={form.underRenovation} onChange={handleChange('underRenovation')} />
-              Under renovation
-            </label>
+            <div className="checkbox-inline-group">
+              <label className="checkbox-label">
+                <input type="checkbox" checked={form.hasPool} onChange={handleChange('hasPool')} />
+                Has pool
+              </label>
+              <label className="checkbox-label">
+                <input type="checkbox" checked={form.underRenovation} onChange={handleChange('underRenovation')} />
+                Under renovation
+              </label>
+            </div>
           </div>
 
           <label>Security &amp; safety</label>
@@ -645,6 +647,8 @@ export default function PropertiesPage() {
           <AddressMapPicker
             latitude={form.latitude}
             longitude={form.longitude}
+            requireClickToScroll
+            smoothZoom
             onChange={({ latitude, longitude }) => setForm((f) => ({ ...f, latitude, longitude }))}
           />
 
