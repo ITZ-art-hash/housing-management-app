@@ -300,7 +300,7 @@ tr.inactive td { color: #b5a6d6; }
 
 .badge {
   font-size: 0.75rem;
-  padding: 0.3rem 0.2rem;
+  padding: 0.3rem 0.5rem;
   border-radius: 999px;
   font-weight: 600;
 }
@@ -576,7 +576,7 @@ textarea {
 }
 
 .quick-actions a { display: flex; text-decoration: none; }
-.quick-actions button { width: 100%; padding: 0.5rem 0.45rem; color: blue; }
+.quick-actions button { width: 100%; padding: 0.5rem 0.45rem; color: #5f12e3; }
 .properties-page-btn { padding: 0.5rem 0.5rem; }
 .sort-bar { margin-bottom: 0.49rem; }
 .tenant-profile-btn { padding: 0.5rem 0.5rem; }
