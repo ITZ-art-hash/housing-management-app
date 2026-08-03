@@ -6,7 +6,7 @@ import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
 import markerIcon from 'leaflet/dist/images/marker-icon.png'
 import markerShadow from 'leaflet/dist/images/marker-shadow.png'
 import { searchAddress } from '../api/geocoding.js'
-import { MapPinIcon, ExpandIcon, CollapseIcon } from './icons.jsx'
+import { MapPinIcon, ExpandIcon, CollapseIcon, LocateIcon } from './icons.jsx'
 import useBodyScrollLock from '../hooks/useBodyScrollLock.js'
 
 // Leaflet's default marker icon references relative image paths that don't resolve once
@@ -31,11 +31,33 @@ function ClickToPlace({ onPlace }) {
   return null
 }
 
-function RecenterOnChange({ position }) {
+function RecenterOnChange({ position, suppressRef }) {
   const map = useMap()
   useEffect(() => {
-    if (position) map.setView(position, Math.max(map.getZoom(), PIN_ZOOM))
-  }, [position, map])
+    if (!position) return
+    // The "recenter to current location" button already flies the map there itself (for a
+    // smooth animated pan) before updating this position prop — without this check, this
+    // effect would immediately fire straight after and snap the view with an instant setView,
+    // cutting that fly animation short. It sets this flag right before updating position and
+    // we consume it here exactly once.
+    if (suppressRef?.current) {
+      suppressRef.current = false
+      return
+    }
+    map.setView(position, Math.max(map.getZoom(), PIN_ZOOM))
+  }, [position, map, suppressRef])
+  return null
+}
+
+// Captures the underlying Leaflet map instance into a ref so it can be driven imperatively
+// (flyTo) from outside MapContainer — e.g. by the recenter button, which is rendered as a plain
+// floating control alongside the map rather than as a child of it (matching how the fullscreen
+// toggle and search box are done here).
+function MapInstanceCapture({ mapRef }) {
+  const map = useMap()
+  useEffect(() => {
+    mapRef.current = map
+  }, [map, mapRef])
   return null
 }
 
@@ -216,6 +238,8 @@ export default function AddressMapPicker({
   const [scrollActive, setScrollActive] = useState(!requireClickToScroll)
   const debounceRef = useRef(null)
   const mapWrapperRef = useRef(null)
+  const mapInstanceRef = useRef(null)
+  const suppressAutoRecenterRef = useRef(false)
   const autoLocateAttempted = useRef(false)
   const fallbackAttempted = useRef(false)
   const scrollHintTimeoutRef = useRef(null)
@@ -281,6 +305,12 @@ export default function AddressMapPicker({
   // Default to the browser's current location when no coordinates are set yet — the red pin
   // icon next to the lat/long fields (or a search) let the user override at any point
   // afterwards. Tried exactly once on mount.
+  //
+  // This only drops the pin — it deliberately does NOT zoom/pan the map there. The map should
+  // still open on its wide India overview with just the pin visible somewhere on it; the
+  // suppress flag stops RecenterOnChange's effect (which fires right after this position update)
+  // from snapping the view in behind our back. Search selection and marker dragging further down
+  // are real user actions and are still expected to zoom in to show their result.
   useEffect(() => {
     if (autoLocateAttempted.current || hasPosition) return
     autoLocateAttempted.current = true
@@ -289,7 +319,10 @@ export default function AddressMapPicker({
       return
     }
     navigator.geolocation.getCurrentPosition(
-      (pos) => onChange({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
+      (pos) => {
+        suppressAutoRecenterRef.current = true
+        onChange({ latitude: pos.coords.latitude, longitude: pos.coords.longitude })
+      },
       () => setGeolocationFailed(true),
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -307,9 +340,12 @@ export default function AddressMapPicker({
     if (!geolocationFailed || hasPosition || fallbackAttempted.current) return
 
     let cancelled = false
+    // Same reasoning as the geolocation effect above — these are automatic, not user-driven,
+    // so they should only place the pin, not pan/zoom the still-showing overview to it.
     const useCityCenter = () => {
       if (cancelled || fallbackAttempted.current || !fallbackCityCenter) return
       fallbackAttempted.current = true
+      suppressAutoRecenterRef.current = true
       onChange(fallbackCityCenter)
     }
 
@@ -319,6 +355,7 @@ export default function AddressMapPicker({
         const found = await searchAddress(fallbackAddress)
         if (!cancelled && found?.[0]) {
           fallbackAttempted.current = true
+          suppressAutoRecenterRef.current = true
           onChange({ latitude: found[0].latitude, longitude: found[0].longitude })
           return
         }
@@ -364,12 +401,26 @@ export default function AddressMapPicker({
     setResults([])
   }
 
+  // A click or a marker drag can only ever land on a point already visible in the current
+  // viewport — unlike selectResult() above (a searched address can be anywhere), there's no
+  // reason to force a zoom change here, so this suppresses RecenterOnChange's forced
+  // zoom-to-PIN_ZOOM for this position update. Without it, a single tap/click anywhere on the
+  // map while zoomed out (e.g. the default India overview) would snap the zoom straight to 15.
   const handlePlace = (lat, lng) => {
+    suppressAutoRecenterRef.current = true
     onChange({ latitude: lat, longitude: lng })
   }
 
   const focusPinMode = () => {
     mapWrapperRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
+
+  // The pin itself is already dropped at the current/selected location (see the effects above
+  // and the search/drag handlers) — this button doesn't move the pin, it just flies the
+  // viewport back out to the wide overview it started on, in case the user has since zoomed or
+  // panned in via search, drag, or scroll.
+  const handleRecenter = () => {
+    mapInstanceRef.current?.flyTo(DEFAULT_CENTER, DEFAULT_ZOOM, { animate: true, duration: 1 })
   }
 
   // Fractional zoomSnap/zoomDelta give continuous, sub-integer zoom steps instead of harsh whole
@@ -448,6 +499,16 @@ export default function AddressMapPicker({
           {fullscreen ? <CollapseIcon /> : <ExpandIcon />}
         </button>
 
+        <button
+          type="button"
+          className="address-map-recenter-btn"
+          onClick={handleRecenter}
+          title="Return to overview"
+          aria-label="Return to overview"
+        >
+          <LocateIcon />
+        </button>
+
         {requireClickToScroll && !scrollActive && (
           <div className="address-map-scroll-hint">Click the map to enable scroll zoom</div>
         )}
@@ -472,13 +533,14 @@ export default function AddressMapPicker({
           />
           <ClickToPlace onPlace={handlePlace} />
           <ScrollActivator enabled={requireClickToScroll && !scrollActive} onActivate={() => setScrollActive(true)} />
-          <RecenterOnChange position={position} />
+          <RecenterOnChange position={position} suppressRef={suppressAutoRecenterRef} />
           <CooperativeScrollZoom
             onUnmodifiedScroll={handleUnmodifiedScroll}
             active={scrollActive}
             wheelPxPerZoomLevel={wheelPxPerZoomLevel}
           />
           <MapResizeHandler fullscreen={fullscreen} />
+          <MapInstanceCapture mapRef={mapInstanceRef} />
           {position && (
             <Marker
               position={position}

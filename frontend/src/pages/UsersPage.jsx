@@ -213,7 +213,7 @@ export default function UsersPage() {
                   <th className="sortable" onClick={() => handleSort('emailVerified')}>Verified{sortIndicator('emailVerified')}</th>
                   <th className="sortable" onClick={() => handleSort('active')}>Status{sortIndicator('active')}</th>
                   <th className="sortable" onClick={() => handleSort('createdDate')}>Created{sortIndicator('createdDate')}</th>
-                  <th></th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>

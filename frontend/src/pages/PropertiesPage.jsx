@@ -647,6 +647,7 @@ export default function PropertiesPage() {
           <AddressMapPicker
             latitude={form.latitude}
             longitude={form.longitude}
+            compact
             requireClickToScroll
             smoothZoom
             onChange={({ latitude, longitude }) => setForm((f) => ({ ...f, latitude, longitude }))}
