@@ -70,6 +70,8 @@ public class TenantProfileService {
         profile.setSleepSchedule(request.sleepSchedule());
         profile.setSmokingPreference(request.smokingPreference());
         profile.setPetsPreference(request.petsPreference());
+        profile.setPreferredRoommateGender(request.preferredRoommateGender());
+        profile.setDietaryPreference(request.dietaryPreference());
 
         TenantProfile saved = tenantProfileRepository.save(profile);
         log.info("Saved tenant profile id={} for userId={}", saved.getId(), userId);
@@ -110,6 +112,8 @@ public class TenantProfileService {
         profile.setSleepSchedule(request.sleepSchedule());
         profile.setSmokingPreference(request.smokingPreference());
         profile.setPetsPreference(request.petsPreference());
+        profile.setPreferredRoommateGender(request.preferredRoommateGender());
+        profile.setDietaryPreference(request.dietaryPreference());
 
         TenantProfile saved = tenantProfileRepository.save(profile);
         log.info("Admin updated tenant profile id={}", id);

@@ -2,8 +2,10 @@ package com.housingmanagement.dto.request;
 
 import com.housingmanagement.enums.CleanlinessLevel;
 import com.housingmanagement.enums.CommunityEnvironment;
+import com.housingmanagement.enums.DietaryPreference;
 import com.housingmanagement.enums.LocationRating;
 import com.housingmanagement.enums.PetsPreference;
+import com.housingmanagement.enums.PreferredRoommateGender;
 import com.housingmanagement.enums.SleepSchedule;
 import com.housingmanagement.enums.SmokingPreference;
 import com.housingmanagement.enums.SocialEnvironment;
@@ -65,6 +67,10 @@ public record TenantProfileRequest(
 
         SmokingPreference smokingPreference,
 
-        PetsPreference petsPreference
+        PetsPreference petsPreference,
+
+        PreferredRoommateGender preferredRoommateGender,
+
+        DietaryPreference dietaryPreference
 ) {
 }

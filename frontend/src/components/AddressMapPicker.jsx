@@ -6,7 +6,7 @@ import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
 import markerIcon from 'leaflet/dist/images/marker-icon.png'
 import markerShadow from 'leaflet/dist/images/marker-shadow.png'
 import { searchAddress } from '../api/geocoding.js'
-import { MapPinIcon, ExpandIcon, CollapseIcon, LocateIcon } from './icons.jsx'
+import { ExpandIcon, CollapseIcon, LocateIcon } from './icons.jsx'
 import useBodyScrollLock from '../hooks/useBodyScrollLock.js'
 
 // Leaflet's default marker icon references relative image paths that don't resolve once
@@ -233,6 +233,8 @@ export default function AddressMapPicker({
   const [fullscreen, setFullscreen] = useState(false)
   const [scrollHint, setScrollHint] = useState(false)
   const [geolocationFailed, setGeolocationFailed] = useState(false)
+  const [locating, setLocating] = useState(false)
+  const [locateError, setLocateError] = useState(null)
   // Only meaningful when requireClickToScroll is set — starts disabled and flips on/off as the
   // user clicks inside/outside the map container (see the two effects below).
   const [scrollActive, setScrollActive] = useState(!requireClickToScroll)
@@ -411,16 +413,32 @@ export default function AddressMapPicker({
     onChange({ latitude: lat, longitude: lng })
   }
 
-  const focusPinMode = () => {
-    mapWrapperRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  }
-
-  // The pin itself is already dropped at the current/selected location (see the effects above
-  // and the search/drag handlers) — this button doesn't move the pin, it just flies the
-  // viewport back out to the wide overview it started on, in case the user has since zoomed or
-  // panned in via search, drag, or scroll.
+  // Re-fetches the browser's current GPS position, moves the pin there, and smoothly flies the
+  // map to it. Keeps whatever zoom level the map is already at (rather than forcing PIN_ZOOM) —
+  // consistent with the rest of this component never forcing a zoom jump on a user-driven action.
   const handleRecenter = () => {
-    mapInstanceRef.current?.flyTo(DEFAULT_CENTER, DEFAULT_ZOOM, { animate: true, duration: 1 })
+    if (!navigator.geolocation) {
+      setLocateError('Geolocation is not supported by your browser.')
+      return
+    }
+    setLocating(true)
+    setLocateError(null)
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude
+        const lng = pos.coords.longitude
+        const map = mapInstanceRef.current
+        suppressAutoRecenterRef.current = true
+        onChange({ latitude: lat, longitude: lng }) // moves the marker via the declarative `position` prop
+        map?.flyTo([lat, lng], map.getZoom(), { animate: true, duration: 1.5 })
+        setLocating(false)
+      },
+      () => {
+        setLocateError('Could not get your current location.')
+        setLocating(false)
+      },
+      { enableHighAccuracy: true },
+    )
   }
 
   // Fractional zoomSnap/zoomDelta give continuous, sub-integer zoom steps instead of harsh whole
@@ -452,18 +470,10 @@ export default function AddressMapPicker({
           onChange={(e) => onChange({ latitude, longitude: e.target.value === '' ? '' : Number(e.target.value) })}
           placeholder="Long"
         />
-        <button
-          type="button"
-          className="address-map-icon-btn address-map-icon-pin"
-          onClick={focusPinMode}
-          title="Choose location on the map"
-          aria-label="Choose location on the map"
-        >
-          <MapPinIcon />
-        </button>
       </div>
 
       {searchError && <p className="error">{searchError}</p>}
+      {locateError && <p className="error">{locateError}</p>}
 
       <div
         className={`address-map-container${fullscreen ? ' fullscreen' : ''}${compact ? ' compact' : ''}`}
@@ -503,8 +513,9 @@ export default function AddressMapPicker({
           type="button"
           className="address-map-recenter-btn"
           onClick={handleRecenter}
-          title="Return to overview"
-          aria-label="Return to overview"
+          disabled={locating}
+          title="Recenter to current location"
+          aria-label="Recenter to current location"
         >
           <LocateIcon />
         </button>
