@@ -23,6 +23,8 @@ const CLEANLINESS_OPTIONS = ['', 'TIDY', 'AVERAGE', 'RELAXED']
 const SLEEP_SCHEDULE_OPTIONS = ['', 'EARLY_BIRD', 'NIGHT_OWL', 'FLEXIBLE']
 const SMOKING_OPTIONS = ['', 'NON_SMOKER', 'SMOKER', 'NO_PREFERENCE']
 const PETS_OPTIONS = ['', 'NO_PETS', 'HAS_PETS', 'PET_FRIENDLY']
+const ROOMMATE_GENDER_OPTIONS = ['', 'MALE', 'FEMALE', 'ANY_OTHER']
+const DIETARY_PREFERENCE_OPTIONS = ['', 'VEGETARIAN', 'NON_VEGETARIAN', 'EGGETARIAN']
 
 const EMAIL_PATTERN = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
 const isValidEmail = (value) => EMAIL_PATTERN.test(value)
@@ -45,6 +47,8 @@ const emptyForm = {
   sleepSchedule: '',
   smokingPreference: '',
   petsPreference: '',
+  preferredRoommateGender: '',
+  dietaryPreference: '',
 }
 
 const toFormState = (profile) => ({
@@ -65,6 +69,8 @@ const toFormState = (profile) => ({
   sleepSchedule: profile.sleepSchedule ?? '',
   smokingPreference: profile.smokingPreference ?? '',
   petsPreference: profile.petsPreference ?? '',
+  preferredRoommateGender: profile.preferredRoommateGender ?? '',
+  dietaryPreference: profile.dietaryPreference ?? '',
 })
 
 export default function TenantProfilePage() {
@@ -180,6 +186,8 @@ export default function TenantProfilePage() {
       sleepSchedule: form.sleepSchedule || null,
       smokingPreference: form.smokingPreference || null,
       petsPreference: form.petsPreference || null,
+      preferredRoommateGender: form.preferredRoommateGender || null,
+      dietaryPreference: form.dietaryPreference || null,
     }
     try {
       const saved = await saveMyTenantProfile(payload)
@@ -349,6 +357,22 @@ export default function TenantProfilePage() {
             Pets
             <select value={form.petsPreference} onChange={handleChange('petsPreference')}>
               {PETS_OPTIONS.map((o) => (
+                <option key={o} value={o}>{o || 'No preference'}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Preferred roommate gender
+            <select value={form.preferredRoommateGender} onChange={handleChange('preferredRoommateGender')}>
+              {ROOMMATE_GENDER_OPTIONS.map((o) => (
+                <option key={o} value={o}>{o || 'No preference'}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Dietary preference
+            <select value={form.dietaryPreference} onChange={handleChange('dietaryPreference')}>
+              {DIETARY_PREFERENCE_OPTIONS.map((o) => (
                 <option key={o} value={o}>{o || 'No preference'}</option>
               ))}
             </select>

@@ -15,6 +15,8 @@ const CLEANLINESS_OPTIONS = ['', 'TIDY', 'AVERAGE', 'RELAXED']
 const SLEEP_SCHEDULE_OPTIONS = ['', 'EARLY_BIRD', 'NIGHT_OWL', 'FLEXIBLE']
 const SMOKING_OPTIONS = ['', 'NON_SMOKER', 'SMOKER', 'NO_PREFERENCE']
 const PETS_OPTIONS = ['', 'NO_PETS', 'HAS_PETS', 'PET_FRIENDLY']
+const ROOMMATE_GENDER_OPTIONS = ['', 'MALE', 'FEMALE', 'ANY_OTHER']
+const DIETARY_PREFERENCE_OPTIONS = ['', 'VEGETARIAN', 'NON_VEGETARIAN', 'EGGETARIAN']
 
 const EMAIL_PATTERN = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
 const isValidEmail = (value) => EMAIL_PATTERN.test(value)
@@ -43,6 +45,8 @@ const toEditFormState = (t) => ({
   sleepSchedule: t.sleepSchedule ?? '',
   smokingPreference: t.smokingPreference ?? '',
   petsPreference: t.petsPreference ?? '',
+  preferredRoommateGender: t.preferredRoommateGender ?? '',
+  dietaryPreference: t.dietaryPreference ?? '',
   identityVerified: t.identityVerified ?? false,
   incomeVerified: t.incomeVerified ?? false,
   pastLandlordReferenceVerified: t.pastLandlordReferenceVerified ?? false,
@@ -192,6 +196,8 @@ export default function TenantProfilesAdminPage() {
       sleepSchedule: editForm.sleepSchedule || null,
       smokingPreference: editForm.smokingPreference || null,
       petsPreference: editForm.petsPreference || null,
+      preferredRoommateGender: editForm.preferredRoommateGender || null,
+      dietaryPreference: editForm.dietaryPreference || null,
     }
     try {
       await Promise.all([
@@ -370,6 +376,22 @@ export default function TenantProfilesAdminPage() {
                 Pets
                 <select value={editForm.petsPreference} onChange={handleEditChange('petsPreference')}>
                   {PETS_OPTIONS.map((o) => (
+                    <option key={o} value={o}>{o || 'No preference'}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Preferred roommate gender
+                <select value={editForm.preferredRoommateGender} onChange={handleEditChange('preferredRoommateGender')}>
+                  {ROOMMATE_GENDER_OPTIONS.map((o) => (
+                    <option key={o} value={o}>{o || 'No preference'}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Dietary preference
+                <select value={editForm.dietaryPreference} onChange={handleEditChange('dietaryPreference')}>
+                  {DIETARY_PREFERENCE_OPTIONS.map((o) => (
                     <option key={o} value={o}>{o || 'No preference'}</option>
                   ))}
                 </select>
