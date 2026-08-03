@@ -240,7 +240,7 @@ button.danger { background: #c53030; }
 .profile-section { margin-top: 0rem; }
 .profile-section h3 { margin-top: 0; }
 
-.section-label { font-size: 1rem; }
+.section-label { font-size: 1rem; margin-bottom: 1rem;}
 
 .table-wrapper { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
@@ -409,6 +409,14 @@ tr.inactive td { color: #b5a6d6; }
 .section-divider { border: none; border-top: 1px solid #e3d5f7; width: 100%; margin-top: 1rem; margin-bottom: 1rem; }
 .tenant-profile-divider { margin-top: 1rem; margin-bottom: 1rem; }
 .property-search-divider { margin-top: 2rem; }
+
+/* Roommate matching section on the Tenant Profile form — mounts only while "I'm looking for a
+   roommate" is checked, so a brief fade+slide on mount reads as a reveal rather than a hard cut. */
+@keyframes roommate-section-reveal {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.roommate-matching-section { animation: roommate-section-reveal 0.25s ease-out; }
 
 .member-since-row { justify-content: space-between; align-items: center; }
 .member-since-row p { margin: 0; }
