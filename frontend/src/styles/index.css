@@ -1236,6 +1236,9 @@ button.view-matches-btn { color: #2d1b4e; }
 @media (min-width: 769px) {
   .filters-panel { grid-template-columns: repeat(3, 1fr); }
   h1 { font-size: 1.6rem; }
+  /* Roommate matching section on the Tenant Profile / admin tenant-edit forms — enough fields
+     now that a third column keeps it scannable instead of a long two-column stack. */
+  .roommate-matching-grid { grid-template-columns: repeat(3, 1fr); }
 }
 
 /* Tablet ("mobile medium"): fixed two-column dashboard grids. Their default

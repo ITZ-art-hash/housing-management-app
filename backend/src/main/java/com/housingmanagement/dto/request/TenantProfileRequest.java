@@ -3,12 +3,16 @@ package com.housingmanagement.dto.request;
 import com.housingmanagement.enums.CleanlinessLevel;
 import com.housingmanagement.enums.CommunityEnvironment;
 import com.housingmanagement.enums.DietaryPreference;
+import com.housingmanagement.enums.DrinkingPreference;
+import com.housingmanagement.enums.GuestPolicy;
+import com.housingmanagement.enums.HouseSocialVibe;
 import com.housingmanagement.enums.LocationRating;
 import com.housingmanagement.enums.PetsPreference;
 import com.housingmanagement.enums.PreferredRoommateGender;
 import com.housingmanagement.enums.SleepSchedule;
 import com.housingmanagement.enums.SmokingPreference;
 import com.housingmanagement.enums.SocialEnvironment;
+import com.housingmanagement.enums.WorkSchedule;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Min;
@@ -71,6 +75,20 @@ public record TenantProfileRequest(
 
         PreferredRoommateGender preferredRoommateGender,
 
-        DietaryPreference dietaryPreference
+        DietaryPreference dietaryPreference,
+
+        @Min(value = 18, message = "Preferred roommate minimum age must be at least 18")
+        Integer preferredRoommateAgeMin,
+
+        @Min(value = 18, message = "Preferred roommate maximum age must be at least 18")
+        Integer preferredRoommateAgeMax,
+
+        DrinkingPreference drinkingPreference,
+
+        WorkSchedule workSchedule,
+
+        GuestPolicy guestPolicy,
+
+        HouseSocialVibe houseSocialVibe
 ) {
 }

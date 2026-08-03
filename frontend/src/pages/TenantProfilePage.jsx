@@ -21,10 +21,33 @@ const COMMUNITY_ENVIRONMENT_OPTIONS = ['', 'SILENT', 'FESTIVE', 'NOISY']
 const SOCIAL_ENVIRONMENT_OPTIONS = ['', 'FRIENDLY', 'NEUTRAL', 'UNFRIENDLY']
 const CLEANLINESS_OPTIONS = ['', 'TIDY', 'AVERAGE', 'RELAXED']
 const SLEEP_SCHEDULE_OPTIONS = ['', 'EARLY_BIRD', 'NIGHT_OWL', 'FLEXIBLE']
-const SMOKING_OPTIONS = ['', 'NON_SMOKER', 'SMOKER', 'NO_PREFERENCE']
+const SMOKING_OPTIONS = ['', 'NON_SMOKER', 'SMOKER', 'OUTSIDE_ONLY']
 const PETS_OPTIONS = ['', 'NO_PETS', 'HAS_PETS', 'PET_FRIENDLY']
 const ROOMMATE_GENDER_OPTIONS = ['', 'MALE', 'FEMALE', 'ANY_OTHER']
-const DIETARY_PREFERENCE_OPTIONS = ['', 'VEGETARIAN', 'NON_VEGETARIAN', 'EGGETARIAN']
+const DIETARY_PREFERENCE_OPTIONS = ['', 'VEGETARIAN', 'NON_VEGETARIAN', 'EGGETARIAN', 'VEGAN']
+const DRINKING_OPTIONS = ['', 'NON_DRINKER', 'SOCIAL_DRINKER', 'REGULAR']
+
+const WORK_SCHEDULE_OPTIONS = [
+  { value: '', label: 'Not specified' },
+  { value: 'STANDARD_9_TO_5', label: 'Standard (9 to 5)' },
+  { value: 'NIGHT_SHIFT', label: 'Night shift' },
+  { value: 'WORK_FROM_HOME', label: 'Work from home (WFH)' },
+  { value: 'FLEXIBLE', label: 'Flexible' },
+]
+
+const GUEST_POLICY_OPTIONS = [
+  { value: '', label: 'No preference' },
+  { value: 'RARELY_NO_OVERNIGHT_GUESTS', label: 'Rarely / no overnight guests' },
+  { value: 'WEEKENDS_ONLY', label: 'Weekends only' },
+  { value: 'FLEXIBLE_GUEST_FRIENDLY', label: 'Flexible / guest friendly' },
+]
+
+const HOUSE_VIBE_OPTIONS = [
+  { value: '', label: 'Not specified' },
+  { value: 'PRIVATE_QUIET', label: 'Private / quiet' },
+  { value: 'NEUTRAL_INDEPENDENT', label: 'Neutral / independent' },
+  { value: 'SOCIAL_FRIENDLY', label: 'Social / friendly' },
+]
 
 const EMAIL_PATTERN = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
 const isValidEmail = (value) => EMAIL_PATTERN.test(value)
@@ -49,6 +72,12 @@ const emptyForm = {
   petsPreference: '',
   preferredRoommateGender: '',
   dietaryPreference: '',
+  preferredRoommateAgeMin: '',
+  preferredRoommateAgeMax: '',
+  drinkingPreference: '',
+  workSchedule: '',
+  guestPolicy: '',
+  houseSocialVibe: '',
 }
 
 const toFormState = (profile) => ({
@@ -71,6 +100,12 @@ const toFormState = (profile) => ({
   petsPreference: profile.petsPreference ?? '',
   preferredRoommateGender: profile.preferredRoommateGender ?? '',
   dietaryPreference: profile.dietaryPreference ?? '',
+  preferredRoommateAgeMin: profile.preferredRoommateAgeMin ?? '',
+  preferredRoommateAgeMax: profile.preferredRoommateAgeMax ?? '',
+  drinkingPreference: profile.drinkingPreference ?? '',
+  workSchedule: profile.workSchedule ?? '',
+  guestPolicy: profile.guestPolicy ?? '',
+  houseSocialVibe: profile.houseSocialVibe ?? '',
 })
 
 export default function TenantProfilePage() {
@@ -188,6 +223,12 @@ export default function TenantProfilePage() {
       petsPreference: form.petsPreference || null,
       preferredRoommateGender: form.preferredRoommateGender || null,
       dietaryPreference: form.dietaryPreference || null,
+      preferredRoommateAgeMin: form.preferredRoommateAgeMin === '' ? null : Number(form.preferredRoommateAgeMin),
+      preferredRoommateAgeMax: form.preferredRoommateAgeMax === '' ? null : Number(form.preferredRoommateAgeMax),
+      drinkingPreference: form.drinkingPreference || null,
+      workSchedule: form.workSchedule || null,
+      guestPolicy: form.guestPolicy || null,
+      houseSocialVibe: form.houseSocialVibe || null,
     }
     try {
       const saved = await saveMyTenantProfile(payload)
@@ -328,7 +369,37 @@ export default function TenantProfilePage() {
 
         <hr className="section-divider tenant-profile-divider" />
         <label className="section-label"><strong>Roommate matching (optional)</strong></label>
-        <div className="form-grid">
+        <div className="form-grid roommate-matching-grid">
+          <label className="checkbox-label">
+            <input type="checkbox" checked={form.seekingRoommate} onChange={handleChange('seekingRoommate')} />
+            I'm looking for a roommate
+          </label>
+
+          <label>
+            Preferred roommate gender
+            <select value={form.preferredRoommateGender} onChange={handleChange('preferredRoommateGender')}>
+              {ROOMMATE_GENDER_OPTIONS.map((o) => (
+                <option key={o} value={o}>{o || 'No preference'}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Preferred roommate age (min)
+            <input type="number" min="18" value={form.preferredRoommateAgeMin} onChange={handleChange('preferredRoommateAgeMin')} placeholder="No preference" />
+          </label>
+          <label>
+            Preferred roommate age (max)
+            <input type="number" min="18" value={form.preferredRoommateAgeMax} onChange={handleChange('preferredRoommateAgeMax')} placeholder="No preference" />
+          </label>
+          <label>
+            Dietary preference
+            <select value={form.dietaryPreference} onChange={handleChange('dietaryPreference')}>
+              {DIETARY_PREFERENCE_OPTIONS.map((o) => (
+                <option key={o} value={o}>{o || 'No preference'}</option>
+              ))}
+            </select>
+          </label>
+
           <label>
             Cleanliness
             <select value={form.cleanlinessLevel} onChange={handleChange('cleanlinessLevel')}>
@@ -354,6 +425,23 @@ export default function TenantProfilePage() {
             </select>
           </label>
           <label>
+            Drinking
+            <select value={form.drinkingPreference} onChange={handleChange('drinkingPreference')}>
+              {DRINKING_OPTIONS.map((o) => (
+                <option key={o} value={o}>{o || 'No preference'}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Work / study schedule
+            <select value={form.workSchedule} onChange={handleChange('workSchedule')}>
+              {WORK_SCHEDULE_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
+          </label>
+
+          <label>
             Pets
             <select value={form.petsPreference} onChange={handleChange('petsPreference')}>
               {PETS_OPTIONS.map((o) => (
@@ -362,24 +450,20 @@ export default function TenantProfilePage() {
             </select>
           </label>
           <label>
-            Preferred roommate gender
-            <select value={form.preferredRoommateGender} onChange={handleChange('preferredRoommateGender')}>
-              {ROOMMATE_GENDER_OPTIONS.map((o) => (
-                <option key={o} value={o}>{o || 'No preference'}</option>
+            Guest / visitor policy
+            <select value={form.guestPolicy} onChange={handleChange('guestPolicy')}>
+              {GUEST_POLICY_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
               ))}
             </select>
           </label>
           <label>
-            Dietary preference
-            <select value={form.dietaryPreference} onChange={handleChange('dietaryPreference')}>
-              {DIETARY_PREFERENCE_OPTIONS.map((o) => (
-                <option key={o} value={o}>{o || 'No preference'}</option>
+            Social vibe / house environment
+            <select value={form.houseSocialVibe} onChange={handleChange('houseSocialVibe')}>
+              {HOUSE_VIBE_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
               ))}
             </select>
-          </label>
-          <label className="checkbox-label">
-            <input type="checkbox" checked={form.seekingRoommate} onChange={handleChange('seekingRoommate')} />
-            I'm looking for a roommate
           </label>
         </div>
         <hr className="section-divider tenant-profile-divider" />

@@ -13,10 +13,33 @@ const COMMUNITY_ENVIRONMENT_OPTIONS = ['', 'SILENT', 'FESTIVE', 'NOISY']
 const SOCIAL_ENVIRONMENT_OPTIONS = ['', 'FRIENDLY', 'NEUTRAL', 'UNFRIENDLY']
 const CLEANLINESS_OPTIONS = ['', 'TIDY', 'AVERAGE', 'RELAXED']
 const SLEEP_SCHEDULE_OPTIONS = ['', 'EARLY_BIRD', 'NIGHT_OWL', 'FLEXIBLE']
-const SMOKING_OPTIONS = ['', 'NON_SMOKER', 'SMOKER', 'NO_PREFERENCE']
+const SMOKING_OPTIONS = ['', 'NON_SMOKER', 'SMOKER', 'OUTSIDE_ONLY']
 const PETS_OPTIONS = ['', 'NO_PETS', 'HAS_PETS', 'PET_FRIENDLY']
 const ROOMMATE_GENDER_OPTIONS = ['', 'MALE', 'FEMALE', 'ANY_OTHER']
-const DIETARY_PREFERENCE_OPTIONS = ['', 'VEGETARIAN', 'NON_VEGETARIAN', 'EGGETARIAN']
+const DIETARY_PREFERENCE_OPTIONS = ['', 'VEGETARIAN', 'NON_VEGETARIAN', 'EGGETARIAN', 'VEGAN']
+const DRINKING_OPTIONS = ['', 'NON_DRINKER', 'SOCIAL_DRINKER', 'REGULAR']
+
+const WORK_SCHEDULE_OPTIONS = [
+  { value: '', label: 'Not specified' },
+  { value: 'STANDARD_9_TO_5', label: 'Standard (9 to 5)' },
+  { value: 'NIGHT_SHIFT', label: 'Night shift' },
+  { value: 'WORK_FROM_HOME', label: 'Work from home (WFH)' },
+  { value: 'FLEXIBLE', label: 'Flexible' },
+]
+
+const GUEST_POLICY_OPTIONS = [
+  { value: '', label: 'No preference' },
+  { value: 'RARELY_NO_OVERNIGHT_GUESTS', label: 'Rarely / no overnight guests' },
+  { value: 'WEEKENDS_ONLY', label: 'Weekends only' },
+  { value: 'FLEXIBLE_GUEST_FRIENDLY', label: 'Flexible / guest friendly' },
+]
+
+const HOUSE_VIBE_OPTIONS = [
+  { value: '', label: 'Not specified' },
+  { value: 'PRIVATE_QUIET', label: 'Private / quiet' },
+  { value: 'NEUTRAL_INDEPENDENT', label: 'Neutral / independent' },
+  { value: 'SOCIAL_FRIENDLY', label: 'Social / friendly' },
+]
 
 const EMAIL_PATTERN = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
 const isValidEmail = (value) => EMAIL_PATTERN.test(value)
@@ -47,6 +70,12 @@ const toEditFormState = (t) => ({
   petsPreference: t.petsPreference ?? '',
   preferredRoommateGender: t.preferredRoommateGender ?? '',
   dietaryPreference: t.dietaryPreference ?? '',
+  preferredRoommateAgeMin: t.preferredRoommateAgeMin ?? '',
+  preferredRoommateAgeMax: t.preferredRoommateAgeMax ?? '',
+  drinkingPreference: t.drinkingPreference ?? '',
+  workSchedule: t.workSchedule ?? '',
+  guestPolicy: t.guestPolicy ?? '',
+  houseSocialVibe: t.houseSocialVibe ?? '',
   identityVerified: t.identityVerified ?? false,
   incomeVerified: t.incomeVerified ?? false,
   pastLandlordReferenceVerified: t.pastLandlordReferenceVerified ?? false,
@@ -198,6 +227,12 @@ export default function TenantProfilesAdminPage() {
       petsPreference: editForm.petsPreference || null,
       preferredRoommateGender: editForm.preferredRoommateGender || null,
       dietaryPreference: editForm.dietaryPreference || null,
+      preferredRoommateAgeMin: editForm.preferredRoommateAgeMin === '' ? null : Number(editForm.preferredRoommateAgeMin),
+      preferredRoommateAgeMax: editForm.preferredRoommateAgeMax === '' ? null : Number(editForm.preferredRoommateAgeMax),
+      drinkingPreference: editForm.drinkingPreference || null,
+      workSchedule: editForm.workSchedule || null,
+      guestPolicy: editForm.guestPolicy || null,
+      houseSocialVibe: editForm.houseSocialVibe || null,
     }
     try {
       await Promise.all([
@@ -347,7 +382,37 @@ export default function TenantProfilesAdminPage() {
             </div>
 
             <label>Roommate matching</label>
-            <div className="form-grid">
+            <div className="form-grid roommate-matching-grid">
+              <label className="checkbox-label">
+                <input type="checkbox" checked={editForm.seekingRoommate} onChange={handleEditChange('seekingRoommate')} />
+                Looking for a roommate
+              </label>
+
+              <label>
+                Preferred roommate gender
+                <select value={editForm.preferredRoommateGender} onChange={handleEditChange('preferredRoommateGender')}>
+                  {ROOMMATE_GENDER_OPTIONS.map((o) => (
+                    <option key={o} value={o}>{o || 'No preference'}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Preferred roommate age (min)
+                <input type="number" min="18" value={editForm.preferredRoommateAgeMin} onChange={handleEditChange('preferredRoommateAgeMin')} placeholder="No preference" />
+              </label>
+              <label>
+                Preferred roommate age (max)
+                <input type="number" min="18" value={editForm.preferredRoommateAgeMax} onChange={handleEditChange('preferredRoommateAgeMax')} placeholder="No preference" />
+              </label>
+              <label>
+                Dietary preference
+                <select value={editForm.dietaryPreference} onChange={handleEditChange('dietaryPreference')}>
+                  {DIETARY_PREFERENCE_OPTIONS.map((o) => (
+                    <option key={o} value={o}>{o || 'No preference'}</option>
+                  ))}
+                </select>
+              </label>
+
               <label>
                 Cleanliness
                 <select value={editForm.cleanlinessLevel} onChange={handleEditChange('cleanlinessLevel')}>
@@ -373,6 +438,23 @@ export default function TenantProfilesAdminPage() {
                 </select>
               </label>
               <label>
+                Drinking
+                <select value={editForm.drinkingPreference} onChange={handleEditChange('drinkingPreference')}>
+                  {DRINKING_OPTIONS.map((o) => (
+                    <option key={o} value={o}>{o || 'No preference'}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Work / study schedule
+                <select value={editForm.workSchedule} onChange={handleEditChange('workSchedule')}>
+                  {WORK_SCHEDULE_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                </select>
+              </label>
+
+              <label>
                 Pets
                 <select value={editForm.petsPreference} onChange={handleEditChange('petsPreference')}>
                   {PETS_OPTIONS.map((o) => (
@@ -381,24 +463,20 @@ export default function TenantProfilesAdminPage() {
                 </select>
               </label>
               <label>
-                Preferred roommate gender
-                <select value={editForm.preferredRoommateGender} onChange={handleEditChange('preferredRoommateGender')}>
-                  {ROOMMATE_GENDER_OPTIONS.map((o) => (
-                    <option key={o} value={o}>{o || 'No preference'}</option>
+                Guest / visitor policy
+                <select value={editForm.guestPolicy} onChange={handleEditChange('guestPolicy')}>
+                  {GUEST_POLICY_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
                   ))}
                 </select>
               </label>
               <label>
-                Dietary preference
-                <select value={editForm.dietaryPreference} onChange={handleEditChange('dietaryPreference')}>
-                  {DIETARY_PREFERENCE_OPTIONS.map((o) => (
-                    <option key={o} value={o}>{o || 'No preference'}</option>
+                Social vibe / house environment
+                <select value={editForm.houseSocialVibe} onChange={handleEditChange('houseSocialVibe')}>
+                  {HOUSE_VIBE_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
                   ))}
                 </select>
-              </label>
-              <label className="checkbox-label">
-                <input type="checkbox" checked={editForm.seekingRoommate} onChange={handleEditChange('seekingRoommate')} />
-                Looking for a roommate
               </label>
             </div>
 

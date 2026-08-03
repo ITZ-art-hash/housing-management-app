@@ -3,12 +3,16 @@ package com.housingmanagement.entity;
 import com.housingmanagement.enums.CleanlinessLevel;
 import com.housingmanagement.enums.CommunityEnvironment;
 import com.housingmanagement.enums.DietaryPreference;
+import com.housingmanagement.enums.DrinkingPreference;
+import com.housingmanagement.enums.GuestPolicy;
+import com.housingmanagement.enums.HouseSocialVibe;
 import com.housingmanagement.enums.LocationRating;
 import com.housingmanagement.enums.PetsPreference;
 import com.housingmanagement.enums.PreferredRoommateGender;
 import com.housingmanagement.enums.SleepSchedule;
 import com.housingmanagement.enums.SmokingPreference;
 import com.housingmanagement.enums.SocialEnvironment;
+import com.housingmanagement.enums.WorkSchedule;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -92,6 +96,28 @@ public class TenantProfile extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "dietary_preference", length = 20)
     private DietaryPreference dietaryPreference;
+
+    @Column(name = "preferred_roommate_age_min")
+    private Integer preferredRoommateAgeMin;
+
+    @Column(name = "preferred_roommate_age_max")
+    private Integer preferredRoommateAgeMax;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "drinking_preference", length = 20)
+    private DrinkingPreference drinkingPreference;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "work_schedule", length = 20)
+    private WorkSchedule workSchedule;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "guest_policy", length = 30)
+    private GuestPolicy guestPolicy;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "house_social_vibe", length = 30)
+    private HouseSocialVibe houseSocialVibe;
 
     @Column(name = "identity_verified", nullable = false)
     private boolean identityVerified;

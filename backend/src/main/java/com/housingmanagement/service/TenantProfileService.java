@@ -72,6 +72,12 @@ public class TenantProfileService {
         profile.setPetsPreference(request.petsPreference());
         profile.setPreferredRoommateGender(request.preferredRoommateGender());
         profile.setDietaryPreference(request.dietaryPreference());
+        profile.setPreferredRoommateAgeMin(request.preferredRoommateAgeMin());
+        profile.setPreferredRoommateAgeMax(request.preferredRoommateAgeMax());
+        profile.setDrinkingPreference(request.drinkingPreference());
+        profile.setWorkSchedule(request.workSchedule());
+        profile.setGuestPolicy(request.guestPolicy());
+        profile.setHouseSocialVibe(request.houseSocialVibe());
 
         TenantProfile saved = tenantProfileRepository.save(profile);
         log.info("Saved tenant profile id={} for userId={}", saved.getId(), userId);
@@ -114,6 +120,12 @@ public class TenantProfileService {
         profile.setPetsPreference(request.petsPreference());
         profile.setPreferredRoommateGender(request.preferredRoommateGender());
         profile.setDietaryPreference(request.dietaryPreference());
+        profile.setPreferredRoommateAgeMin(request.preferredRoommateAgeMin());
+        profile.setPreferredRoommateAgeMax(request.preferredRoommateAgeMax());
+        profile.setDrinkingPreference(request.drinkingPreference());
+        profile.setWorkSchedule(request.workSchedule());
+        profile.setGuestPolicy(request.guestPolicy());
+        profile.setHouseSocialVibe(request.houseSocialVibe());
 
         TenantProfile saved = tenantProfileRepository.save(profile);
         log.info("Admin updated tenant profile id={}", id);
