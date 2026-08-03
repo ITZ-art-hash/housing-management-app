@@ -21,9 +21,12 @@ const DRINKING_OPTIONS = ['', 'NON_DRINKER', 'SOCIAL_DRINKER', 'REGULAR']
 
 const WORK_SCHEDULE_OPTIONS = [
   { value: '', label: 'Not specified' },
+  { value: 'STUDENT', label: 'Student' },
+  { value: 'WORKING_PROFESSIONAL', label: 'Working professional' },
+  { value: 'WORKING_STUDENT', label: 'Working student' },
   { value: 'STANDARD_9_TO_5', label: 'Standard (9 to 5)' },
-  { value: 'NIGHT_SHIFT', label: 'Night shift' },
   { value: 'WORK_FROM_HOME', label: 'Work from home (WFH)' },
+  { value: 'NIGHT_SHIFT', label: 'Night shift' },
   { value: 'FLEXIBLE', label: 'Flexible' },
 ]
 
