@@ -16,10 +16,11 @@ public record RoommateMatchResponse(
         String smokingPreference,
         String petsPreference,
         Integer matchScore,
-        Map<String, Integer> scoreBreakdown
+        Map<String, Integer> scoreBreakdown,
+        boolean recommended
 ) {
 
-    public static RoommateMatchResponse of(TenantProfile candidate, int matchScore, Map<String, Integer> breakdown) {
+    public static RoommateMatchResponse of(TenantProfile candidate, int matchScore, Map<String, Integer> breakdown, boolean recommended) {
         return new RoommateMatchResponse(
                 candidate.getId(),
                 candidate.getUser().getId(),
@@ -31,6 +32,7 @@ public record RoommateMatchResponse(
                 candidate.getSmokingPreference() == null ? null : candidate.getSmokingPreference().name(),
                 candidate.getPetsPreference() == null ? null : candidate.getPetsPreference().name(),
                 matchScore,
-                breakdown);
+                breakdown,
+                recommended);
     }
 }

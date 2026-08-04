@@ -78,6 +78,9 @@ public class TenantProfileService {
         profile.setWorkSchedule(request.workSchedule());
         profile.setGuestPolicy(request.guestPolicy());
         profile.setHouseSocialVibe(request.houseSocialVibe());
+        profile.setRoommatesNeeded(request.roommatesNeeded());
+        profile.setApplyPreferencesToAllSpots(request.applyPreferencesToAllSpots());
+        profile.setRoomArrangement(request.roomArrangement());
 
         TenantProfile saved = tenantProfileRepository.save(profile);
         log.info("Saved tenant profile id={} for userId={}", saved.getId(), userId);
@@ -126,6 +129,9 @@ public class TenantProfileService {
         profile.setWorkSchedule(request.workSchedule());
         profile.setGuestPolicy(request.guestPolicy());
         profile.setHouseSocialVibe(request.houseSocialVibe());
+        profile.setRoommatesNeeded(request.roommatesNeeded());
+        profile.setApplyPreferencesToAllSpots(request.applyPreferencesToAllSpots());
+        profile.setRoomArrangement(request.roomArrangement());
 
         TenantProfile saved = tenantProfileRepository.save(profile);
         log.info("Admin updated tenant profile id={}", id);

@@ -9,6 +9,7 @@ import com.housingmanagement.enums.HouseSocialVibe;
 import com.housingmanagement.enums.LocationRating;
 import com.housingmanagement.enums.PetsPreference;
 import com.housingmanagement.enums.PreferredRoommateGender;
+import com.housingmanagement.enums.RoomArrangement;
 import com.housingmanagement.enums.SleepSchedule;
 import com.housingmanagement.enums.SmokingPreference;
 import com.housingmanagement.enums.SocialEnvironment;
@@ -89,6 +90,13 @@ public record TenantProfileRequest(
 
         GuestPolicy guestPolicy,
 
-        HouseSocialVibe houseSocialVibe
+        HouseSocialVibe houseSocialVibe,
+
+        @Min(value = 1, message = "Roommates needed must be at least 1")
+        Integer roommatesNeeded,
+
+        Boolean applyPreferencesToAllSpots,
+
+        RoomArrangement roomArrangement
 ) {
 }

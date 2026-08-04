@@ -9,6 +9,7 @@ import com.housingmanagement.enums.HouseSocialVibe;
 import com.housingmanagement.enums.LocationRating;
 import com.housingmanagement.enums.PetsPreference;
 import com.housingmanagement.enums.PreferredRoommateGender;
+import com.housingmanagement.enums.RoomArrangement;
 import com.housingmanagement.enums.SleepSchedule;
 import com.housingmanagement.enums.SmokingPreference;
 import com.housingmanagement.enums.SocialEnvironment;
@@ -118,6 +119,16 @@ public class TenantProfile extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "house_social_vibe", length = 30)
     private HouseSocialVibe houseSocialVibe;
+
+    @Column(name = "roommates_needed")
+    private Integer roommatesNeeded;
+
+    @Column(name = "apply_preferences_to_all_spots")
+    private Boolean applyPreferencesToAllSpots;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "room_arrangement", length = 30)
+    private RoomArrangement roomArrangement;
 
     @Column(name = "identity_verified", nullable = false)
     private boolean identityVerified;
