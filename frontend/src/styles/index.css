@@ -334,7 +334,7 @@ tr.inactive td { color: #b5a6d6; }
   flex-direction: column;
   overflow-y: auto;
   overflow-x: hidden;
-  transition: width 0.25s ease;
+  transition: width 0.005s ease;
   z-index: 90;
 }
 
@@ -376,7 +376,7 @@ tr.inactive td { color: #b5a6d6; }
 .app-shell main {
   margin-left: 200px;
   width: calc(100% - 200px);
-  transition: margin-left 0.25s ease, width 0.25s ease;
+  transition: margin-left 0.005s ease, width 0.005s ease;
 }
 
 .app-shell.sidebar-collapsed main { margin-left: 60px; width: calc(100% - 60px); }
