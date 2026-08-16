@@ -32,7 +32,7 @@ class JwtTokenProviderTest {
 
     @Test
     void generateAccessTokenFromEmail_roundTripsEmailAndValidates() {
-        String token = jwtTokenProvider.generateAccessTokenFromEmail("user@example.com", 42L, "ROLE_USER");
+        String token = jwtTokenProvider.generateAccessTokenFromEmail("user@example.com", 42L, "ROLE_TENANT");
 
         assertThat(jwtTokenProvider.validateToken(token)).isTrue();
         assertThat(jwtTokenProvider.getEmailFromToken(token)).isEqualTo("user@example.com");
@@ -45,7 +45,7 @@ class JwtTokenProviderTest {
                 .lastName("Doe")
                 .email("jane.doe@example.com")
                 .password("hashed")
-                .role(Role.ROLE_USER)
+                .role(Role.ROLE_TENANT)
                 .build();
         UserPrincipal principal = UserPrincipal.create(user);
         Authentication authentication = new UsernamePasswordAuthenticationToken(
@@ -59,7 +59,7 @@ class JwtTokenProviderTest {
 
     @Test
     void validateToken_rejectsTamperedToken() {
-        String token = jwtTokenProvider.generateAccessTokenFromEmail("user@example.com", 1L, "ROLE_USER");
+        String token = jwtTokenProvider.generateAccessTokenFromEmail("user@example.com", 1L, "ROLE_TENANT");
         char lastChar = token.charAt(token.length() - 1);
         String tampered = token.substring(0, token.length() - 1) + (lastChar == 'A' ? 'B' : 'A');
 
@@ -69,7 +69,7 @@ class JwtTokenProviderTest {
     @Test
     void validateToken_rejectsTokenSignedWithDifferentSecret() {
         JwtTokenProvider otherProvider = newProvider("a-completely-different-secret-key-256-bits!!", 900_000L);
-        String token = otherProvider.generateAccessTokenFromEmail("user@example.com", 1L, "ROLE_USER");
+        String token = otherProvider.generateAccessTokenFromEmail("user@example.com", 1L, "ROLE_TENANT");
 
         assertThat(jwtTokenProvider.validateToken(token)).isFalse();
     }
@@ -77,7 +77,7 @@ class JwtTokenProviderTest {
     @Test
     void validateToken_rejectsExpiredToken() {
         JwtTokenProvider expiredProvider = newProvider("unit-test-secret-key-must-be-256-bits-long!!", -1_000L);
-        String token = expiredProvider.generateAccessTokenFromEmail("user@example.com", 1L, "ROLE_USER");
+        String token = expiredProvider.generateAccessTokenFromEmail("user@example.com", 1L, "ROLE_TENANT");
 
         assertThat(expiredProvider.validateToken(token)).isFalse();
     }

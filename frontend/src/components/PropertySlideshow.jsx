@@ -1,17 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronLeftIcon, ChevronRightIcon, ImageIcon } from './icons.jsx'
 import { cloudinaryOptimizedUrl, cloudinarySrcSet } from '../api/cloudinary.js'
-import useBodyScrollLock from '../hooks/useBodyScrollLock.js'
+import { useImageLightbox } from '../contexts/ImageLightboxContext.jsx'
 
 const IMAGE_SIZES = '(max-width: 480px) 100vw, (max-width: 768px) 50vw, 320px'
 
 export default function PropertySlideshow({ photos, intervalMs = 4000, compact = false }) {
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
-  const [lightboxOpen, setLightboxOpen] = useState(false)
+  const { openLightbox } = useImageLightbox()
   const touchStartX = useRef(null)
-
-  useBodyScrollLock(lightboxOpen)
 
   useEffect(() => {
     if (paused || photos.length < 2) return undefined
@@ -25,35 +23,12 @@ export default function PropertySlideshow({ photos, intervalMs = 4000, compact =
     if (index >= photos.length) setIndex(0)
   }, [photos.length, index])
 
-  useEffect(() => {
-    if (!lightboxOpen) return undefined
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') setLightboxOpen(false)
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [lightboxOpen])
+  // Full-screen viewing goes through the app-wide lightbox (see ImageLightboxContext) instead
+  // of a slideshow-local one, so every "click an image to zoom" interaction in the app behaves
+  // identically (same overlay, same close button, same ESC/click-outside handling).
+  const openFullscreen = (i) => openLightbox(cloudinaryOptimizedUrl(photos[i].url, { width: 1600 }), '')
 
   const rootClassName = `property-slideshow${compact ? ' compact' : ''}`
-
-  const lightbox = photos.length > 0 && lightboxOpen && (
-    <div className="slideshow-lightbox" onClick={() => setLightboxOpen(false)}>
-      <button
-        type="button"
-        className="slideshow-lightbox-close"
-        onClick={() => setLightboxOpen(false)}
-        aria-label="Close"
-      >
-        ×
-      </button>
-      <img
-        src={cloudinaryOptimizedUrl(photos[index].url, { width: 1600 })}
-        alt=""
-        className="slideshow-lightbox-image"
-        onClick={(e) => e.stopPropagation()}
-      />
-    </div>
-  )
 
   if (photos.length === 0) {
     return (
@@ -65,20 +40,17 @@ export default function PropertySlideshow({ photos, intervalMs = 4000, compact =
 
   if (photos.length === 1) {
     return (
-      <>
-        <div className={rootClassName}>
-          <img
-            src={cloudinaryOptimizedUrl(photos[0].url, { width: 600 })}
-            srcSet={cloudinarySrcSet(photos[0].url)}
-            sizes={IMAGE_SIZES}
-            loading="lazy"
-            alt=""
-            className="property-slideshow-image"
-            onClick={() => setLightboxOpen(true)}
-          />
-        </div>
-        {lightbox}
-      </>
+      <div className={rootClassName}>
+        <img
+          src={cloudinaryOptimizedUrl(photos[0].url, { width: 600 })}
+          srcSet={cloudinarySrcSet(photos[0].url)}
+          sizes={IMAGE_SIZES}
+          loading="lazy"
+          alt=""
+          className="property-slideshow-image"
+          onClick={() => openFullscreen(0)}
+        />
+      </div>
     )
   }
 
@@ -99,25 +71,24 @@ export default function PropertySlideshow({ photos, intervalMs = 4000, compact =
   }
 
   return (
-    <>
-      <div
-        className={rootClassName}
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
-        onTouchStart={onTouchStart}
-        onTouchEnd={onTouchEnd}
-      >
-        <div className="property-slideshow-viewport">
-          <img
-            src={cloudinaryOptimizedUrl(photos[index].url, { width: 600 })}
-            srcSet={cloudinarySrcSet(photos[index].url)}
-            sizes={IMAGE_SIZES}
-            loading="lazy"
-            alt=""
-            className="property-slideshow-image"
-            onClick={() => setLightboxOpen(true)}
-          />
-        </div>
+    <div
+      className={rootClassName}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
+    >
+      <div className="property-slideshow-viewport">
+        <img
+          src={cloudinaryOptimizedUrl(photos[index].url, { width: 600 })}
+          srcSet={cloudinarySrcSet(photos[index].url)}
+          sizes={IMAGE_SIZES}
+          loading="lazy"
+          alt=""
+          className="property-slideshow-image"
+          onClick={() => openFullscreen(index)}
+        />
+      </div>
 
         <button type="button" className="slideshow-arrow slideshow-arrow-left" onClick={goPrev} aria-label="Previous photo">
           <ChevronLeftIcon />
@@ -140,7 +111,5 @@ export default function PropertySlideshow({ photos, intervalMs = 4000, compact =
           ))}
         </div>
       </div>
-      {lightbox}
-    </>
   )
 }

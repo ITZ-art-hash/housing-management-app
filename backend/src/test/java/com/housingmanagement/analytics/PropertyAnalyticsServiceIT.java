@@ -60,7 +60,7 @@ class PropertyAnalyticsServiceIT {
     private User user(String email) {
         return User.builder()
                 .firstName("T").lastName("User").email(email).password("hashed")
-                .role(Role.ROLE_USER).emailVerified(true).build();
+                .role(Role.ROLE_TENANT).emailVerified(true).build();
     }
 
     private TenantProfile tenant(User user, LocationRating preferredLocationRating, boolean prefersPool) {

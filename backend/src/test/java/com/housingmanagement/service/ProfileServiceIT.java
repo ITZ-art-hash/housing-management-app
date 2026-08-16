@@ -44,12 +44,12 @@ class ProfileServiceIT {
         user = userRepository.save(User.builder()
                 .firstName("Prof").lastName("User").email("profile.user@example.com")
                 .password(passwordEncoder.encode("Original@123"))
-                .role(Role.ROLE_USER).emailVerified(true).build());
+                .role(Role.ROLE_TENANT).emailVerified(true).build());
 
         userRepository.save(User.builder()
                 .firstName("Other").lastName("User").email("other.profile@example.com")
                 .password(passwordEncoder.encode("Other@123"))
-                .role(Role.ROLE_USER).emailVerified(true).build());
+                .role(Role.ROLE_TENANT).emailVerified(true).build());
 
         UserPrincipal principal = UserPrincipal.create(user);
         SecurityContextHolder.getContext().setAuthentication(

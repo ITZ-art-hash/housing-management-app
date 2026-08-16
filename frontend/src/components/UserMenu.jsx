@@ -3,8 +3,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext.jsx'
 import { ChevronDownIcon } from './icons.jsx'
 
+const ROLE_BADGE_LABELS = { ROLE_ADMIN: 'Admin', ROLE_RENTER: 'Renter', ROLE_TENANT: 'Tenant' }
+
 export default function UserMenu({ user, isAdmin }) {
-  const { logout } = useAuth()
+  const { logout, isRenter, renterVerificationStatus } = useAuth()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const containerRef = useRef(null)
@@ -18,6 +20,7 @@ export default function UserMenu({ user, isAdmin }) {
   }, [])
 
   const label = isAdmin ? 'Admin User' : `${user.firstName} ${user.lastName}`
+  const roleBadge = ROLE_BADGE_LABELS[user.role]
 
   const handleLogout = async () => {
     setOpen(false)
@@ -35,6 +38,10 @@ export default function UserMenu({ user, isAdmin }) {
         aria-expanded={open}
       >
         <span>{label}</span>
+        {roleBadge && <span className={`badge role-badge role-badge-${user.role.toLowerCase()}`}>{roleBadge}</span>}
+        {isRenter && renterVerificationStatus && renterVerificationStatus !== 'VERIFIED' && (
+          <span className="badge warn">{renterVerificationStatus === 'PENDING' ? 'Pending verification' : 'Verification rejected'}</span>
+        )}
         <ChevronDownIcon width={14} height={14} />
       </button>
       {open && (

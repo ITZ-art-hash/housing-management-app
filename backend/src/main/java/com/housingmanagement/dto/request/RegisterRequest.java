@@ -27,6 +27,17 @@ public record RegisterRequest(
         @NotBlank(message = "Password is required")
         @Size(min = 8, max = 100, message = "Password must be between 8 and 100 characters")
         @StrongPassword
-        String password
+        String password,
+
+        @NotBlank(message = "Role is required")
+        @Pattern(regexp = "RENTER|TENANT", message = "Role must be either RENTER or TENANT")
+        String role,
+
+        @Pattern(regexp = "AADHAR|PAN|DRIVING_LICENSE", message = "Invalid ID proof type")
+        String idProofType,
+
+        String idProofUrl,
+
+        Boolean agreedToTerms
 ) {
 }

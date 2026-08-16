@@ -55,7 +55,7 @@ class MatchScoringEngineTest {
         Property property = baseProperty().price(new BigDecimal("90000")).build();
         TenantProfile tenant = baseTenant().budget(new BigDecimal("100000")).build();
 
-        Map<String, Integer> breakdown = MatchScoringEngine.scoreBreakdown(property, tenant);
+        Map<String, Integer> breakdown = MatchScoringEngine.scoreBreakdown(property, tenant, null);
         assertThat(breakdown.get("budget")).isEqualTo(25);
     }
 
@@ -64,7 +64,7 @@ class MatchScoringEngineTest {
         Property property = baseProperty().price(new BigDecimal("125000")).build();
         TenantProfile tenant = baseTenant().budget(new BigDecimal("100000")).build();
 
-        Map<String, Integer> breakdown = MatchScoringEngine.scoreBreakdown(property, tenant);
+        Map<String, Integer> breakdown = MatchScoringEngine.scoreBreakdown(property, tenant, null);
         assertThat(breakdown.get("budget")).isEqualTo(13);
     }
 
@@ -73,7 +73,7 @@ class MatchScoringEngineTest {
         Property property = baseProperty().price(new BigDecimal("300000")).build();
         TenantProfile tenant = baseTenant().budget(new BigDecimal("100000")).build();
 
-        Map<String, Integer> breakdown = MatchScoringEngine.scoreBreakdown(property, tenant);
+        Map<String, Integer> breakdown = MatchScoringEngine.scoreBreakdown(property, tenant, null);
         assertThat(breakdown.get("budget")).isEqualTo(0);
     }
 
@@ -82,7 +82,7 @@ class MatchScoringEngineTest {
         Property property = baseProperty().locationRating(LocationRating.BAD).build();
         TenantProfile tenant = baseTenant().preferredLocationRating(null).build();
 
-        Map<String, Integer> breakdown = MatchScoringEngine.scoreBreakdown(property, tenant);
+        Map<String, Integer> breakdown = MatchScoringEngine.scoreBreakdown(property, tenant, null);
         assertThat(breakdown.get("location")).isEqualTo(20);
     }
 
@@ -91,7 +91,7 @@ class MatchScoringEngineTest {
         Property property = baseProperty().locationRating(LocationRating.BAD).build();
         TenantProfile tenant = baseTenant().preferredLocationRating(LocationRating.EXCELLENT).build();
 
-        Map<String, Integer> breakdown = MatchScoringEngine.scoreBreakdown(property, tenant);
+        Map<String, Integer> breakdown = MatchScoringEngine.scoreBreakdown(property, tenant, null);
         assertThat(breakdown.get("location")).isEqualTo(0);
     }
 
@@ -102,7 +102,7 @@ class MatchScoringEngineTest {
         TenantProfile tenant = baseTenant()
                 .maxDistanceHealthcare(5.0).maxDistanceEducation(3.0).maxDistanceRoads(1.0).build();
 
-        Map<String, Integer> breakdown = MatchScoringEngine.scoreBreakdown(property, tenant);
+        Map<String, Integer> breakdown = MatchScoringEngine.scoreBreakdown(property, tenant, null);
         assertThat(breakdown.get("accessibility")).isEqualTo(15);
     }
 
@@ -112,7 +112,7 @@ class MatchScoringEngineTest {
                 .distanceToHealthcare(50.0).distanceToEducation(50.0).distanceToMajorRoads(50.0).build();
         TenantProfile tenant = baseTenant().build();
 
-        Map<String, Integer> breakdown = MatchScoringEngine.scoreBreakdown(property, tenant);
+        Map<String, Integer> breakdown = MatchScoringEngine.scoreBreakdown(property, tenant, null);
         assertThat(breakdown.get("accessibility")).isEqualTo(15);
     }
 
@@ -123,7 +123,7 @@ class MatchScoringEngineTest {
         TenantProfile tenant = baseTenant()
                 .maxDistanceHealthcare(5.0).maxDistanceEducation(3.0).maxDistanceRoads(1.0).build();
 
-        Map<String, Integer> breakdown = MatchScoringEngine.scoreBreakdown(property, tenant);
+        Map<String, Integer> breakdown = MatchScoringEngine.scoreBreakdown(property, tenant, null);
         assertThat(breakdown.get("accessibility")).isLessThan(15);
     }
 
@@ -132,7 +132,7 @@ class MatchScoringEngineTest {
         Property property = baseProperty().bedrooms(3).build();
         TenantProfile tenant = baseTenant().preferredBedroomsMin(2).preferredBedroomsMax(4).build();
 
-        Map<String, Integer> breakdown = MatchScoringEngine.scoreBreakdown(property, tenant);
+        Map<String, Integer> breakdown = MatchScoringEngine.scoreBreakdown(property, tenant, null);
         assertThat(breakdown.get("amenities")).isEqualTo(15);
     }
 
@@ -141,7 +141,7 @@ class MatchScoringEngineTest {
         Property property = baseProperty().hasPool(false).bedrooms(3).build();
         TenantProfile tenant = baseTenant().prefersPool(true).preferredBedroomsMin(2).preferredBedroomsMax(4).build();
 
-        Map<String, Integer> breakdown = MatchScoringEngine.scoreBreakdown(property, tenant);
+        Map<String, Integer> breakdown = MatchScoringEngine.scoreBreakdown(property, tenant, null);
         assertThat(breakdown.get("amenities")).isEqualTo(10);
     }
 
@@ -157,7 +157,7 @@ class MatchScoringEngineTest {
         Property property = baseProperty().build();
         TenantProfile tenant = baseTenant().build();
 
-        Map<String, Integer> breakdown = MatchScoringEngine.scoreBreakdown(property, tenant);
+        Map<String, Integer> breakdown = MatchScoringEngine.scoreBreakdown(property, tenant, null);
         int total = MatchScoringEngine.totalScore(breakdown);
 
         int sum = breakdown.values().stream().mapToInt(Integer::intValue).sum();

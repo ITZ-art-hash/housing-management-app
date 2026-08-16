@@ -1,14 +1,18 @@
 package com.housingmanagement.dto.request;
 
+import com.housingmanagement.enums.AtmType;
 import com.housingmanagement.enums.CommunityEnvironment;
 import com.housingmanagement.enums.ConditionStatus;
+import com.housingmanagement.enums.FurnishedStatus;
 import com.housingmanagement.enums.LocationRating;
+import com.housingmanagement.enums.ParkingType;
 import com.housingmanagement.enums.PropertyStatus;
 import com.housingmanagement.enums.RenovationStage;
 import com.housingmanagement.enums.SocialEnvironment;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 public record PropertyRequest(
 
@@ -64,6 +68,12 @@ public record PropertyRequest(
 
         @NotNull(message = "Has pool is required")
         Boolean hasPool,
+
+        @NotNull(message = "Has western bathroom is required")
+        Boolean hasWesternBathroom,
+
+        @NotNull(message = "Has indian bathroom is required")
+        Boolean hasIndianBathroom,
 
         Integer yearBuilt,
 
@@ -140,6 +150,135 @@ public record PropertyRequest(
 
         @DecimalMin(value = "-180.0", message = "Longitude must be between -180 and 180")
         @DecimalMax(value = "180.0", message = "Longitude must be between -180 and 180")
-        Double longitude
+        Double longitude,
+
+        @Min(value = 1, message = "Max roommates must be at least 1")
+        Integer maxRoommates,
+
+        Boolean isSharedProperty,
+
+        @DecimalMin(value = "0.0", message = "Rent per room must be zero or greater")
+        BigDecimal rentPerRoom,
+
+        @Min(value = 0, message = "Available rooms must be zero or greater")
+        Integer availableRooms,
+
+        FurnishedStatus furnishedStatus,
+
+        List<String> roomTypes,
+
+        Long ownerId,
+
+        // ===================== Amenities: Building =====================
+
+        Boolean hasGym,
+        Boolean hasElevator,
+        @Min(value = 1, message = "Number of floors must be at least 1")
+        Integer numberOfFloors,
+        Boolean hasPlayArea,
+        Boolean hasParking,
+        Boolean hasCarParking,
+        ParkingType parkingType,
+        Boolean hasSecurity,
+        Boolean hasPowerBackup,
+
+        // ===================== Amenities: Community & Location =====================
+
+        @Size(max = 50, message = "Nearest park distance must be at most 50 characters")
+        String nearestParkDistance,
+        @Size(max = 100, message = "Nearest park name must be at most 100 characters")
+        String nearestParkName,
+        Boolean hasCommunityCourt,
+        List<String> courtTypes,
+        @Size(max = 50, message = "Distance to railway must be at most 50 characters")
+        String distanceToRailway,
+        @Size(max = 50, message = "Distance to bus stop must be at most 50 characters")
+        String distanceToBusStop,
+        @Size(max = 50, message = "Distance to airport must be at most 50 characters")
+        String distanceToAirport,
+        Boolean nearWellKnownPlace,
+        @Size(max = 100, message = "Well-known place name must be at most 100 characters")
+        String wellKnownPlaceName,
+        @Size(max = 50, message = "Well-known place distance must be at most 50 characters")
+        String wellKnownPlaceDistance,
+
+        // ===================== Amenities: Utilities =====================
+
+        Boolean hasWaterSupply,
+        Boolean hasElectricity,
+        Boolean hasUps,
+        Boolean hasInverter,
+        Boolean hasGasConnection,
+        Boolean hasInternet,
+        @Size(max = 100, message = "Internet provider must be at most 100 characters")
+        String internetProvider,
+        Boolean hasAc,
+        Boolean hasHeater,
+        Boolean hasGeyser,
+        Boolean hasWashingMachine,
+        Boolean hasRefrigerator,
+        Boolean hasMicrowave,
+        Boolean hasRo,
+
+        // ===================== Amenities: ATM & Banking =====================
+
+        Boolean hasAtmNearby,
+        @Size(max = 50, message = "ATM distance must be at most 50 characters")
+        String atmDistance,
+        AtmType atmType,
+        @Size(max = 100, message = "Nearest bank name must be at most 100 characters")
+        String nearestBankName,
+        @Size(max = 50, message = "Bank distance must be at most 50 characters")
+        String bankDistance,
+        Boolean hasUpiAvailability,
+
+        // ===================== Amenities: Outdoor & Recreation =====================
+
+        Boolean hasGarden,
+        Boolean hasBalcony,
+        Boolean hasTerrace,
+        Boolean hasSwimmingPool,
+        Boolean hasClubhouse,
+        Boolean hasCommunityHall,
+        Boolean hasChildrenPlayArea,
+        Boolean hasJoggingTrack,
+        Boolean hasYogaDeck,
+
+        // ===================== Amenities: Transportation =====================
+
+        @Size(max = 50, message = "Distance to metro must be at most 50 characters")
+        String distanceToMetro,
+        @Size(max = 50, message = "Distance to highway must be at most 50 characters")
+        String distanceToHighway,
+        @Size(max = 100, message = "Nearest highway name must be at most 100 characters")
+        String nearestHighwayName,
+        Boolean hasBusService,
+        List<String> busRouteNumbers,
+        Boolean hasAutoStand,
+        Boolean hasCabService,
+
+        // ===================== Amenities: Safety =====================
+
+        Boolean hasFireSafety,
+        Boolean hasEarthquakeSafety,
+        Boolean hasEmergencyExit,
+        Boolean hasFirstAid,
+        Boolean hasDoctorNearby,
+        @Size(max = 50, message = "Hospital distance must be at most 50 characters")
+        String hospitalDistance,
+        @Size(max = 50, message = "Police station distance must be at most 50 characters")
+        String policeStationDistance,
+
+        // ===================== Amenities: Pets =====================
+
+        Boolean allowsPets,
+        Boolean petFriendlyPark,
+        Boolean petCareService,
+
+        // ===================== Amenities: Parking detail =====================
+
+        Boolean hasCornerParking,
+        Boolean hasVisitorParking,
+        Boolean parkingSecurity
 ) {
 }

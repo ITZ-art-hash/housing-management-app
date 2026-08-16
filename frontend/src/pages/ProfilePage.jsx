@@ -89,10 +89,7 @@ export default function ProfilePage() {
     setPasswordError(null)
     setPasswordSaved(false)
 
-    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      setPasswordError('New password and confirmation do not match')
-      return
-    }
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) return
 
     setChangingPassword(true)
     try {
@@ -128,7 +125,7 @@ export default function ProfilePage() {
             <span>Last name<RequiredMark /></span>
             <input value={profileForm.lastName} onChange={handleProfileChange('lastName')} placeholder="Enter last name" required />
           </label>
-          <label className="field-with-popup">
+          <label>
             <span>Email<RequiredMark /></span>
             <input
               type="email"
@@ -139,17 +136,15 @@ export default function ProfilePage() {
               required
             />
             {emailInvalid && (
-              <div className="popup-tooltip" role="alert">
-                Enter a valid email address (e.g. you@example.com).
-              </div>
+              <p className="field-error" role="alert">Enter a valid email address (e.g. you@example.com).</p>
             )}
           </label>
           <label>
-            <span>Phone number<RequiredMark /></span>
+            <span>Phone No.<RequiredMark /></span>
             <input
               value={profileForm.phone}
               onChange={(e) => setProfileForm((f) => ({ ...f, phone: e.target.value.replace(/\D/g, '').slice(0, 10) }))}
-              placeholder="Enter phone number"
+              placeholder="Enter phone no."
               inputMode="numeric"
               pattern="\d{10}"
               maxLength={10}
@@ -203,7 +198,7 @@ export default function ProfilePage() {
               </span>
             </div>
             <div className="details">
-              <dt>ID Number</dt>
+              <dt>ID No.</dt>
               <dd>{tenantProfile.id}</dd>
               <dt>Budget</dt>
               <dd>{tenantProfile.budget}</dd>
@@ -227,25 +222,32 @@ export default function ProfilePage() {
             <label>
               <span>Current password<RequiredMark /></span>
               <PasswordInput value={passwordForm.currentPassword} onChange={handlePasswordChange('currentPassword')} placeholder="Current password" required />
+              {passwordError && <p className="field-error" role="alert">{passwordError}</p>}
             </label>
-            <label className="field-with-popup">
+            <label>
               <span>New password<RequiredMark /></span>
               <PasswordInput value={passwordForm.newPassword} onChange={handlePasswordChange('newPassword')} placeholder="New Password" required />
-              {passwordError && (
-                <div className="popup-tooltip" role="alert">
-                  Password must be at least 8 characters and include an uppercase letter, lowercase letter, digit, and symbol.
-                </div>
-              )}
+              <span className="muted" style={{ fontSize: '0.78rem' }}>
+                8+ chars, upper, lower, digit, and symbol.
+              </span>
             </label>
             <label>
               <span>Confirm new password<RequiredMark /></span>
               <PasswordInput value={passwordForm.confirmPassword} onChange={handlePasswordChange('confirmPassword')} placeholder="Re-enter new password" required />
+              {passwordForm.confirmPassword !== '' && passwordForm.confirmPassword !== passwordForm.newPassword && (
+                <p className="field-error" role="alert">New password and confirmation do not match.</p>
+              )}
             </label>
           </div>
-          {passwordError && <p className="error">{passwordError}</p>}
           {passwordSaved && <p className="success">Password changed. You'll need to sign in again on other devices.</p>}
           <div className="form-actions">
-            <button type="submit" className="profile-page-btn" disabled={changingPassword}>Change password</button>
+            <button
+              type="submit"
+              className="profile-page-btn"
+              disabled={changingPassword || passwordForm.newPassword !== passwordForm.confirmPassword}
+            >
+              Change password
+            </button>
           </div>
         </form>
       </div>

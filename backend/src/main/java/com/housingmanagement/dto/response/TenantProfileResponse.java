@@ -3,6 +3,7 @@ package com.housingmanagement.dto.response;
 import com.housingmanagement.entity.TenantProfile;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 public record TenantProfileResponse(
         Long id,
@@ -35,10 +36,16 @@ public record TenantProfileResponse(
         Integer roommatesNeeded,
         Boolean applyPreferencesToAllSpots,
         String roomArrangement,
+        Integer personalityOpenness,
+        Integer personalityConscientiousness,
+        Integer personalityExtraversion,
+        Integer personalityAgreeableness,
+        Integer personalityNeuroticism,
         boolean identityVerified,
         boolean incomeVerified,
         boolean pastLandlordReferenceVerified,
-        boolean guarantorAttached
+        boolean guarantorAttached,
+        LocalDate moveInDate
 ) {
 
     public static TenantProfileResponse from(TenantProfile profile, boolean guarantorAttached) {
@@ -73,9 +80,15 @@ public record TenantProfileResponse(
                 profile.getRoommatesNeeded(),
                 profile.getApplyPreferencesToAllSpots(),
                 profile.getRoomArrangement() == null ? null : profile.getRoomArrangement().name(),
+                profile.getPersonalityOpenness(),
+                profile.getPersonalityConscientiousness(),
+                profile.getPersonalityExtraversion(),
+                profile.getPersonalityAgreeableness(),
+                profile.getPersonalityNeuroticism(),
                 profile.isIdentityVerified(),
                 profile.isIncomeVerified(),
                 profile.isPastLandlordReferenceVerified(),
-                guarantorAttached);
+                guarantorAttached,
+                profile.getMoveInDate());
     }
 }

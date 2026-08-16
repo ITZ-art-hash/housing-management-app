@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { listUsers, setUserStatus, setUserVerified, deleteUser } from '../api/users.js'
+import { listUsers, setUserStatus, setUserVerified, deleteUser, setRenterVerification } from '../api/users.js'
 import { apiErrorMessage } from '../api/errors.js'
 import { useAuth } from '../contexts/AuthContext.jsx'
 import { formatDate } from '../utils/format.js'
 import { CheckIcon, CloseIcon, TrashIcon } from '../components/icons.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import Toast from '../components/Toast.jsx'
+import { SkeletonTableRows, SkeletonCardList } from '../components/SkeletonRows.jsx'
 
-const ROLE_OPTIONS = ['', 'ADMIN', 'USER']
+const PAGE_SIZE = 10
+
+const ROLE_OPTIONS = ['', 'ADMIN', 'RENTER', 'TENANT']
 const VERIFIED_OPTIONS = ['', 'verified', 'unverified']
 const STATUS_OPTIONS = ['', 'active', 'deactivated']
 
@@ -21,12 +24,36 @@ const SORT_ACCESSORS = {
   createdDate: (u) => new Date(u.createdDate).getTime(),
 }
 
+function RenterVerificationCell({ u, busy, onDecide }) {
+  if (u.role !== 'ROLE_RENTER') return <span className="muted">—</span>
+  return (
+    <div className="row-actions user-status-actions">
+      <span className={`badge ${u.renterVerificationStatus === 'VERIFIED' ? 'ok' : u.renterVerificationStatus === 'REJECTED' ? 'bad' : 'warn'}`}>
+        {(u.renterVerificationStatus ?? 'PENDING').toLowerCase()}
+      </span>
+      {u.idProofUrl && <a href={u.idProofUrl} target="_blank" rel="noreferrer" className="property-card-link">ID proof</a>}
+      {u.renterVerificationStatus !== 'VERIFIED' && (
+        <button type="button" className="icon-btn" title="Verify renter" disabled={busy} onClick={() => onDecide(u, 'VERIFIED')}>
+          <CheckIcon />
+        </button>
+      )}
+      {u.renterVerificationStatus !== 'REJECTED' && (
+        <button type="button" className="icon-btn danger" title="Reject renter" disabled={busy} onClick={() => onDecide(u, 'REJECTED')}>
+          <CloseIcon />
+        </button>
+      )}
+    </div>
+  )
+}
+
 export default function UsersPage() {
   const { user: me } = useAuth()
   const [page, setPage] = useState(0)
   const [data, setData] = useState(null)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [busyId, setBusyId] = useState(null)
+  const [deletingId, setDeletingId] = useState(null)
   const [toast, setToast] = useState(null)
   const [confirmDeleteTarget, setConfirmDeleteTarget] = useState(null)
 
@@ -41,9 +68,11 @@ export default function UsersPage() {
   const [sortDir, setSortDir] = useState('asc')
 
   const load = useCallback(() => {
-    listUsers(page)
+    setLoading(true)
+    listUsers(page, PAGE_SIZE)
       .then(setData)
       .catch((err) => setError(apiErrorMessage(err, 'Failed to load users')))
+      .finally(() => setLoading(false))
   }, [page])
 
   useEffect(load, [load])
@@ -74,6 +103,19 @@ export default function UsersPage() {
     }
   }
 
+  const handleRenterVerification = async (u, status) => {
+    setError(null)
+    setBusyId(u.id)
+    try {
+      await setRenterVerification(u.id, status)
+      load()
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Failed to update renter verification'))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   const handleDelete = (u) => {
     setConfirmDeleteTarget(u)
   }
@@ -86,7 +128,11 @@ export default function UsersPage() {
     try {
       await deleteUser(target.id)
       setToast({ type: 'success', message: 'User deleted successfully.' })
-      load()
+      setDeletingId(target.id)
+      setTimeout(() => {
+        load()
+        setDeletingId(null)
+      }, 450)
     } catch (err) {
       const message = apiErrorMessage(err, 'Failed to delete user')
       setError(message)
@@ -141,7 +187,18 @@ export default function UsersPage() {
     return <span className="sort-indicator">{sortDir === 'asc' ? '▲' : '▼'}</span>
   }
 
-  if (!data && !error) return <p className="muted center">Loading…</p>
+  if (!data && !error) {
+    return (
+      <div className="card">
+        <h1>Users</h1>
+        <div className="table-wrapper">
+          <table>
+            <tbody><SkeletonTableRows columns={9} rows={PAGE_SIZE} /></tbody>
+          </table>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="card">
@@ -210,6 +267,7 @@ export default function UsersPage() {
                   <th className="sortable" onClick={() => handleSort('name')}>Name{sortIndicator('name')}</th>
                   <th className="sortable" onClick={() => handleSort('email')}>Email{sortIndicator('email')}</th>
                   <th className="sortable" onClick={() => handleSort('role')}>Role{sortIndicator('role')}</th>
+                  <th>Renter Verification</th>
                   <th className="sortable" onClick={() => handleSort('emailVerified')}>Verified{sortIndicator('emailVerified')}</th>
                   <th className="sortable" onClick={() => handleSort('active')}>Status{sortIndicator('active')}</th>
                   <th className="sortable" onClick={() => handleSort('createdDate')}>Created{sortIndicator('createdDate')}</th>
@@ -217,12 +275,14 @@ export default function UsersPage() {
                 </tr>
               </thead>
               <tbody>
-                {sortedContent.map((u) => (
-                  <tr key={u.id} className={u.active ? '' : 'inactive'}>
+                {loading && <SkeletonTableRows columns={9} rows={PAGE_SIZE} />}
+                {!loading && sortedContent.map((u) => (
+                  <tr key={u.id} className={`${u.active ? '' : 'inactive'}${u.id === deletingId ? ' row-deleting' : ''}`}>
                     <td>{u.id}</td>
                     <td>{u.firstName} {u.lastName}</td>
                     <td>{u.email}</td>
                     <td>{u.role.replace('ROLE_', '')}</td>
+                    <td><RenterVerificationCell u={u} busy={busyId === u.id} onDecide={handleRenterVerification} /></td>
                     <td>
                       <div className="row-actions user-status-actions">
                         {u.emailVerified
@@ -278,16 +338,17 @@ export default function UsersPage() {
                     </td>
                   </tr>
                 ))}
-                {filteredContent.length === 0 && (
-                  <tr><td colSpan={8} className="muted center">No users match these filters.</td></tr>
+                {!loading && filteredContent.length === 0 && (
+                  <tr><td colSpan={9} className="muted center">No users match these filters.</td></tr>
                 )}
               </tbody>
             </table>
           </div>
 
           <div className="mobile-card-list">
-            {sortedContent.map((u) => (
-              <div key={u.id} className={`record-card${u.active ? '' : ' inactive'}`}>
+            {loading && <SkeletonCardList count={PAGE_SIZE} />}
+            {!loading && sortedContent.map((u) => (
+              <div key={u.id} className={`record-card${u.active ? '' : ' inactive'}${u.id === deletingId ? ' row-deleting' : ''}`}>
                 <div className="record-card-header">
                   <h3>{u.firstName} {u.lastName}</h3>
                   <span className={`badge ${u.active ? 'ok' : 'warn'}`}>{u.active ? 'active' : 'deactivated'}</span>
@@ -296,6 +357,12 @@ export default function UsersPage() {
                   <div className="record-card-row"><dt>User ID</dt><dd>{u.id}</dd></div>
                   <div className="record-card-row"><dt>Email</dt><dd>{u.email}</dd></div>
                   <div className="record-card-row"><dt>Role</dt><dd>{u.role.replace('ROLE_', '')}</dd></div>
+                  {u.role === 'ROLE_RENTER' && (
+                    <div className="record-card-row">
+                      <dt>Renter Verification</dt>
+                      <dd><RenterVerificationCell u={u} busy={busyId === u.id} onDecide={handleRenterVerification} /></dd>
+                    </div>
+                  )}
                   <div className="record-card-row">
                     <dt>Verified</dt>
                     <dd>
@@ -344,15 +411,18 @@ export default function UsersPage() {
                 </div>
               </div>
             ))}
-            {filteredContent.length === 0 && <p className="muted center">No users match these filters.</p>}
+            {!loading && filteredContent.length === 0 && <p className="muted center">No users match these filters.</p>}
           </div>
 
           <div className="pagination">
-            <button className="users-page-btn" disabled={data.page === 0} onClick={() => setPage(page - 1)}>Previous</button>
+            <button className="users-page-btn" disabled={loading || data.page === 0} onClick={() => setPage(page - 1)}>Previous</button>
             <span className="muted">
-              Page {data.page + 1} of {Math.max(data.totalPages, 1)} ({data.totalElements} users)
+              {data.totalElements === 0
+                ? 'No users'
+                : `Showing ${data.page * PAGE_SIZE + 1}-${Math.min(data.page * PAGE_SIZE + data.content.length, data.totalElements)} of ${data.totalElements} users`}
+              {' '}(page {data.page + 1} of {Math.max(data.totalPages, 1)})
             </span>
-            <button className="users-page-btn" disabled={data.last} onClick={() => setPage(page + 1)}>Next</button>
+            <button className="users-page-btn" disabled={loading || data.last} onClick={() => setPage(page + 1)}>Next</button>
           </div>
         </>
       )}

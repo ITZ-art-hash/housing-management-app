@@ -5,11 +5,19 @@ import { getMyTenantProfile } from '../api/tenants.js'
 import { getMyProfile } from '../api/profile.js'
 import { getMatches } from '../api/matching.js'
 import { listSafetyReviews, addSafetyReview } from '../api/safetyReviews.js'
+import { listSavedProperties, saveProperty, unsaveProperty } from '../api/savedProperties.js'
 import { apiErrorMessage } from '../api/errors.js'
 import { conditionBadgeClass, securityScoreBadgeClass } from './PropertiesPage.jsx'
 import PropertySlideshow from '../components/PropertySlideshow.jsx'
 import Modal from '../components/Modal.jsx'
 import AddressMapPicker from '../components/AddressMapPicker.jsx'
+import SearchableSelect from '../components/SearchableSelect.jsx'
+import { SkeletonCardList } from '../components/SkeletonRows.jsx'
+import { bathroomTypeLabel } from './PropertiesPage.jsx'
+import { HeartIcon } from '../components/icons.jsx'
+import AmenityFilters from '../components/AmenityFilters.jsx'
+
+const PAGE_SIZE = 10
 
 // Ultimate fallback center for the landmark map when both geolocation and the user's profile
 // address are unavailable/denied — Bangalore, so a pin is always visible instead of a pin-less
@@ -55,9 +63,33 @@ const emptyFilters = {
   hasIntercom: false,
   femaleOnlyFloors: false,
   visitorLoggingPolicy: false,
+  hasWesternBathroom: false,
+  hasIndianBathroom: false,
+  // '' = any, 'true' = shareable with roommates only, 'false' = entire property only
+  sharedOnly: '',
   landmarkLat: '',
   landmarkLng: '',
   maxCommuteMinutes: '',
+
+  // New amenity-contract filters (see AmenityFilters) — passed straight through to
+  // searchProperties as extra query params, same pattern as hasPool/hasWesternBathroom above.
+  hasGym: false,
+  hasElevator: false,
+  hasParking: false,
+  hasSecurity: false,
+  furnishedStatus: '',
+  hasAc: false,
+  hasInternet: false,
+  hasWashingMachine: false,
+  hasRefrigerator: false,
+  hasSwimmingPool: false,
+  hasGarden: false,
+  hasClubhouse: false,
+  allowsPets: false,
+  hasPowerBackup: false,
+  hasFireSafety: false,
+  hasAtmNearby: false,
+  nearWellKnownPlace: false,
 }
 
 // Assumed average transit speed (km/h), matching the backend's PropertyService constant —
@@ -105,11 +137,31 @@ const toSearchParams = (filters) => {
   if (filters.hasIntercom) params.hasIntercom = true
   if (filters.femaleOnlyFloors) params.femaleOnlyFloors = true
   if (filters.visitorLoggingPolicy) params.visitorLoggingPolicy = true
+  if (filters.hasWesternBathroom) params.hasWesternBathroom = true
+  if (filters.hasIndianBathroom) params.hasIndianBathroom = true
+  if (filters.sharedOnly !== '') params.isSharedProperty = filters.sharedOnly === 'true'
   if (filters.landmarkLat !== '' && filters.landmarkLng !== '' && filters.maxCommuteMinutes !== '') {
     params.landmarkLat = Number(filters.landmarkLat)
     params.landmarkLng = Number(filters.landmarkLng)
     params.maxCommuteMinutes = Number(filters.maxCommuteMinutes)
   }
+  if (filters.hasGym) params.hasGym = true
+  if (filters.hasElevator) params.hasElevator = true
+  if (filters.hasParking) params.hasParking = true
+  if (filters.hasSecurity) params.hasSecurity = true
+  if (filters.furnishedStatus) params.furnishedStatus = filters.furnishedStatus
+  if (filters.hasAc) params.hasAc = true
+  if (filters.hasInternet) params.hasInternet = true
+  if (filters.hasWashingMachine) params.hasWashingMachine = true
+  if (filters.hasRefrigerator) params.hasRefrigerator = true
+  if (filters.hasSwimmingPool) params.hasSwimmingPool = true
+  if (filters.hasGarden) params.hasGarden = true
+  if (filters.hasClubhouse) params.hasClubhouse = true
+  if (filters.allowsPets) params.allowsPets = true
+  if (filters.hasPowerBackup) params.hasPowerBackup = true
+  if (filters.hasFireSafety) params.hasFireSafety = true
+  if (filters.hasAtmNearby) params.hasAtmNearby = true
+  if (filters.nearWellKnownPlace) params.nearWellKnownPlace = true
   return params
 }
 
@@ -120,10 +172,13 @@ export default function PropertySearchPage() {
   const [filters, setFilters] = useState(emptyFilters)
   const [page, setPage] = useState(0)
   const [data, setData] = useState(null)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [sortBy, setSortBy] = useState('price')
   const [matchScores, setMatchScores] = useState(null)
   const [profileAddress, setProfileAddress] = useState(null)
+  const [savedIds, setSavedIds] = useState(new Set())
+  const [savingId, setSavingId] = useState(null)
 
 
   const [reviewsFor, setReviewsFor] = useState(null)
@@ -182,13 +237,38 @@ export default function PropertySearchPage() {
       .catch(() => setMatchScores(null))
   }, [])
 
+  useEffect(() => {
+    listSavedProperties(0, 200)
+      .then((data) => setSavedIds(new Set(data.content.map((s) => s.propertyId))))
+      .catch(() => {})
+  }, [])
+
+  const toggleSaved = async (propertyId) => {
+    setSavingId(propertyId)
+    try {
+      if (savedIds.has(propertyId)) {
+        await unsaveProperty(propertyId)
+        setSavedIds((s) => new Set([...s].filter((id) => id !== propertyId)))
+      } else {
+        await saveProperty(propertyId)
+        setSavedIds((s) => new Set([...s, propertyId]))
+      }
+    } catch {
+      // best-effort — the button just stays in its previous state on failure
+    } finally {
+      setSavingId(null)
+    }
+  }
+
   useEffect(() => setPage(0), [filters])
 
   useEffect(() => {
+    setLoading(true)
     const timeout = setTimeout(() => {
-      searchProperties(toSearchParams(filters), page)
+      searchProperties(toSearchParams(filters), page, PAGE_SIZE)
         .then(setData)
         .catch((err) => setError(apiErrorMessage(err, 'Failed to search properties')))
+        .finally(() => setLoading(false))
     }, 400)
     return () => clearTimeout(timeout)
   }, [filters, page])
@@ -223,11 +303,12 @@ export default function PropertySearchPage() {
       <div className="filters-panel">
         <label>
           Price range
-          <select value={filters.priceRange} onChange={handleChange('priceRange')}>
-            {PRICE_RANGE_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>{o.label}</option>
-            ))}
-          </select>
+          <SearchableSelect
+            value={filters.priceRange}
+            onChange={(value) => setFilters((f) => ({ ...f, priceRange: value }))}
+            options={PRICE_RANGE_OPTIONS}
+            placeholder="Any price"
+          />
         </label>
         <label>
           Min bedrooms
@@ -272,6 +353,14 @@ export default function PropertySearchPage() {
         <label>
           Max commute time (minutes)
           <input type="number" min="1" value={filters.maxCommuteMinutes} onChange={handleChange('maxCommuteMinutes')} placeholder="e.g. 30" />
+        </label>
+        <label>
+          Can I share with flatmates?
+          <select value={filters.sharedOnly} onChange={handleChange('sharedOnly')}>
+            <option value="">Any</option>
+            <option value="true">Shared rooms available</option>
+            <option value="false">Entire property only</option>
+          </select>
         </label>
         <div className="filters-panel-full">
           <label>Landmark <span className="muted">(commute search estimate — search an address or drop a pin)</span></label>
@@ -319,6 +408,20 @@ export default function PropertySearchPage() {
           <input type="checkbox" checked={filters.visitorLoggingPolicy} onChange={handleChange('visitorLoggingPolicy')} />
           Visitor logging policy
         </label>
+        <label className="checkbox-label">
+          <input type="checkbox" checked={filters.hasWesternBathroom} onChange={handleChange('hasWesternBathroom')} />
+          Western bathroom
+        </label>
+        <label className="checkbox-label">
+          <input type="checkbox" checked={filters.hasIndianBathroom} onChange={handleChange('hasIndianBathroom')} />
+          Indian bathroom
+        </label>
+        <div className="filters-panel-full">
+          <AmenityFilters
+            values={filters}
+            onChange={(field, value) => setFilters((f) => ({ ...f, [field]: value }))}
+          />
+        </div>
       </div>
 
       {bedroomsError(filters) && <p className="error">{bedroomsError(filters)}</p>}
@@ -415,19 +518,55 @@ export default function PropertySearchPage() {
         </Modal>
       )}
 
-      {data && (
+      {loading && (
+        <div className="grid-cards property-search-grid">
+          <SkeletonCardList count={PAGE_SIZE} />
+        </div>
+      )}
+
+      {!loading && data && (
         <>
           <div className="grid-cards property-search-grid">
             {sortedContent.map((p) => (
               <div key={p.id} className="card property-card">
                 <div className="page-header">
                   <h3>{p.title}</h3>
-                  <span className={conditionBadgeClass(p.conditionStatus)}>{p.conditionStatus}</span>
+                  <div className="row-actions">
+                    <button
+                      type="button"
+                      className={`icon-btn${savedIds.has(p.id) ? ' danger' : ''}`}
+                      title={savedIds.has(p.id) ? 'Remove from saved' : 'Save property'}
+                      aria-label={savedIds.has(p.id) ? 'Remove from saved' : 'Save property'}
+                      disabled={savingId === p.id}
+                      onClick={() => toggleSaved(p.id)}
+                    >
+                      <HeartIcon fill={savedIds.has(p.id) ? 'currentColor' : 'none'} />
+                    </button>
+                    <span className={conditionBadgeClass(p.conditionStatus)}>{p.conditionStatus}</span>
+                  </div>
                 </div>
+                <p className="score-inline">
+                  <span className={`badge ${p.isSharedProperty ? 'ok' : 'warn'}`}>
+                    {p.isSharedProperty ? `Shared · up to ${p.maxRoommates ?? '—'} roommates` : 'Entire property'}
+                  </span>
+                </p>
                 {p.averageSafetyRating != null && (
                   <p className="score-inline muted">
                     ★ {p.averageSafetyRating.toFixed(1)} ({p.safetyReviewCount} review{p.safetyReviewCount === 1 ? '' : 's'})
+                    {p.favoriteCount != null && <span> · {p.favoriteCount} saved</span>}
                   </p>
+                )}
+                {p.averageSafetyRating == null && p.favoriteCount != null && (
+                  <p className="score-inline muted">{p.favoriteCount} saved</p>
+                )}
+                {(p.hasGym || p.hasElevator || p.hasParking || p.hasCarParking || p.hasInternet || p.hasSecurity || p.hasSecurityGuard) && (
+                  <div className="chips property-search-amenity-row">
+                    {p.hasGym && <span className="chip" title="Gym">🏋️ Gym</span>}
+                    {p.hasElevator && <span className="chip" title="Elevator">🛗 Elevator</span>}
+                    {(p.hasParking || p.hasCarParking) && <span className="chip" title="Parking">🅿️ Parking</span>}
+                    {p.hasInternet && <span className="chip" title="WiFi">📶 WiFi</span>}
+                    {(p.hasSecurity || p.hasSecurityGuard) && <span className="chip" title="Security">🛡️ Security</span>}
+                  </div>
                 )}
                 {filters.landmarkLat !== '' && filters.landmarkLng !== '' && p.latitude != null && p.longitude != null && (
                   <p className="muted">
@@ -456,7 +595,7 @@ export default function PropertySearchPage() {
                       <br />
                       {p.bedrooms} Bedroom
                       <br />
-                      {p.bathrooms} Bathroom
+                      {p.bathrooms} Bathroom{bathroomTypeLabel(p) && ` (${bathroomTypeLabel(p)})`}
                     </p>
                   </div>
                   <div className="property-search-card-image">
@@ -464,7 +603,7 @@ export default function PropertySearchPage() {
                   </div>
                 </div>
                 <div className="row-actions">
-                  <Link to="/properties" className="property-card-link">View full details in Properties →</Link>
+                  <Link to={`/properties/${p.id}`} className="property-card-link">View full details →</Link>
                   <button type="button" className="secondary property-card-link-btn" onClick={() => openReviews(p)}>
                     Safety details &amp; reviews
                   </button>

@@ -1,5 +1,6 @@
 package com.housingmanagement.controller;
 
+import com.housingmanagement.dto.request.UpdateRenterVerificationRequest;
 import com.housingmanagement.dto.request.UpdateUserStatusRequest;
 import com.housingmanagement.dto.request.UpdateUserVerificationRequest;
 import com.housingmanagement.dto.response.ApiResponse;
@@ -47,6 +48,15 @@ public class AdminUserController {
         UserResponse user = userService.setUserVerified(userId, request.verified());
         String message = request.verified() ? "User verified" : "User unverified";
         return ResponseEntity.ok(ApiResponse.success(message, user));
+    }
+
+    @PatchMapping("/{userId}/renter-verification")
+    public ResponseEntity<ApiResponse<UserResponse>> updateRenterVerification(
+            @PathVariable Long userId,
+            @Valid @RequestBody UpdateRenterVerificationRequest request) {
+        log.info("Admin renter verification change request for user id: {} -> status={}", userId, request.status());
+        UserResponse user = userService.updateRenterVerificationStatus(userId, request.status());
+        return ResponseEntity.ok(ApiResponse.success("Renter verification status updated", user));
     }
 
     @DeleteMapping("/{userId}")

@@ -16,6 +16,12 @@ public interface PropertyRepository extends JpaRepository<Property, Long>, JpaSp
 
     long countByStatus(PropertyStatus status);
 
+    long countByOwner_Id(Long ownerId);
+
+    long countByOwner_IdAndStatus(Long ownerId, PropertyStatus status);
+
+    long countByOwner_IdAndActiveTrue(Long ownerId);
+
     List<Property> findTop5ByOrderByCreatedDateDesc();
 
     List<Property> findTop5ByUnderRenovationTrueOrderByLastModifiedDateDesc();

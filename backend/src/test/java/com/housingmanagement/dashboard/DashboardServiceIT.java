@@ -54,7 +54,7 @@ class DashboardServiceIT {
 
         User tenantUser = userRepository.save(User.builder()
                 .firstName("Tess").lastName("Tenant").email("dash.tenant@example.com").password("hashed")
-                .role(Role.ROLE_USER).emailVerified(true).build());
+                .role(Role.ROLE_TENANT).emailVerified(true).build());
 
         tenantProfileRepository.save(TenantProfile.builder()
                 .user(tenantUser)

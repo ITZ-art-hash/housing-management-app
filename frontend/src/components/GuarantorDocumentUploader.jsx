@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { cloudinaryOptimizedUrl } from '../api/cloudinary.js'
+import { useImageLightbox } from '../contexts/ImageLightboxContext.jsx'
 
 const ACCEPTED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.pdf']
 
@@ -10,6 +11,7 @@ const isImageDoc = (doc) => /\.(jpe?g|png)$/i.test(doc.fileName ?? '')
 
 export default function GuarantorDocumentUploader({ documents, uploading, onFilesSelected, onRemove }) {
   const fileInputRef = useRef(null)
+  const { openLightbox } = useImageLightbox()
   const [dragActive, setDragActive] = useState(false)
   const [rejectedError, setRejectedError] = useState(null)
 
@@ -66,7 +68,13 @@ export default function GuarantorDocumentUploader({ documents, uploading, onFile
           {documents.map((doc) => (
             <div key={doc.id} className="category-photo-thumb guarantor-doc-thumb">
               {isImageDoc(doc) ? (
-                <img src={cloudinaryOptimizedUrl(doc.url, { width: 150 })} alt={doc.fileName} loading="lazy" />
+                <img
+                  src={cloudinaryOptimizedUrl(doc.url, { width: 150 })}
+                  alt={doc.fileName}
+                  loading="lazy"
+                  className="zoomable-image"
+                  onClick={() => openLightbox(cloudinaryOptimizedUrl(doc.url, { width: 1600 }), doc.fileName)}
+                />
               ) : (
                 <a href={doc.url} target="_blank" rel="noreferrer" className="guarantor-doc-file">
                   <span className="guarantor-doc-file-icon">📄</span>

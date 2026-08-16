@@ -233,6 +233,23 @@ export function ExpandIcon(props) {
   )
 }
 
+export function MessageIcon(props) {
+  return (
+    <svg {...defaultProps} {...props}>
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z" />
+    </svg>
+  )
+}
+
+export function BadgeCheckIcon(props) {
+  return (
+    <svg {...defaultProps} {...props}>
+      <path d="M12 2 4 6v6c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V6Z" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  )
+}
+
 export function CollapseIcon(props) {
   return (
     <svg {...defaultProps} {...props}>
@@ -240,6 +257,46 @@ export function CollapseIcon(props) {
       <path d="M21 9h-4a2 2 0 0 1-2-2V3" />
       <path d="M3 15h4a2 2 0 0 1 2 2v4" />
       <path d="M15 21v-4a2 2 0 0 1 2-2h4" />
+    </svg>
+  )
+}
+
+export function CameraIcon(props) {
+  return (
+    <svg {...defaultProps} {...props}>
+      <path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" />
+      <circle cx="12" cy="14" r="3.5" />
+    </svg>
+  )
+}
+
+export function BedIcon(props) {
+  return (
+    <svg {...defaultProps} {...props}>
+      <path d="M2 9v9" />
+      <path d="M2 11h20" />
+      <path d="M2 16h20" />
+      <path d="M22 9v9" />
+      <path d="M6 11V8a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3" />
+      <path d="M13 11V9a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v2" />
+    </svg>
+  )
+}
+
+export function BathIcon(props) {
+  return (
+    <svg {...defaultProps} {...props}>
+      <path d="M4 12h16a1 1 0 0 1 1 1v2a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5v-2a1 1 0 0 1 1-1Z" />
+      <path d="M6 12V6a2 2 0 0 1 3.5-1.3" />
+      <path d="M4 21v1M18 21v1" />
+    </svg>
+  )
+}
+
+export function LightningIcon(props) {
+  return (
+    <svg {...defaultProps} {...props}>
+      <path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z" />
     </svg>
   )
 }

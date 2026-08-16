@@ -13,3 +13,8 @@ export const setUserVerified = (userId, verified) =>
 
 export const deleteUser = (userId) =>
   apiClient.delete(`/admin/users/${userId}`).then((r) => r.data.data)
+
+// Admin approves/rejects a renter's ID-proof verification — gates whether that renter can
+// post properties (see PropertyController: create requires renterVerificationStatus=VERIFIED).
+export const setRenterVerification = (userId, status) =>
+  apiClient.patch(`/admin/users/${userId}/renter-verification`, { status }).then((r) => r.data.data)

@@ -59,7 +59,7 @@ class MatchingServiceIT {
                 .lastName("Tenant")
                 .email("tess.tenant@example.com")
                 .password("hashed")
-                .role(Role.ROLE_USER)
+                .role(Role.ROLE_TENANT)
                 .emailVerified(true)
                 .build());
 
@@ -167,7 +167,7 @@ class MatchingServiceIT {
                 .lastName("User")
                 .email("other.user@example.com")
                 .password("hashed")
-                .role(Role.ROLE_USER)
+                .role(Role.ROLE_TENANT)
                 .emailVerified(true)
                 .build());
         setSecurityContext(otherUser);

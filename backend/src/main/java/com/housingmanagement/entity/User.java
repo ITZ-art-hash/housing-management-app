@@ -1,9 +1,14 @@
 package com.housingmanagement.entity;
 
 import com.housingmanagement.enums.Gender;
+import com.housingmanagement.enums.IdProofType;
+import com.housingmanagement.enums.RenterVerificationStatus;
 import com.housingmanagement.enums.Role;
 import jakarta.persistence.*;
 import lombok.*;
+
+import java.math.BigDecimal;
+import java.time.Instant;
 
 @Entity
 @Table(name = "users")
@@ -45,4 +50,25 @@ User extends BaseEntity {
     @Column(name = "email_verified", nullable = false)
     @Builder.Default
     private boolean emailVerified = false;
+
+    @Column(name = "failed_login_score", nullable = false, precision = 3, scale = 1)
+    @Builder.Default
+    private BigDecimal failedLoginScore = BigDecimal.ZERO;
+
+    @Column(name = "locked_until")
+    private Instant lockedUntil;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "id_proof_type", length = 30)
+    private IdProofType idProofType;
+
+    @Column(name = "id_proof_url", length = 500)
+    private String idProofUrl;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "renter_verification_status", length = 20)
+    private RenterVerificationStatus renterVerificationStatus;
+
+    @Column(name = "agreed_to_terms_at")
+    private Instant agreedToTermsAt;
 }

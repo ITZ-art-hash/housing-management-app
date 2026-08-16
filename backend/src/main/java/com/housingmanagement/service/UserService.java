@@ -3,6 +3,7 @@ package com.housingmanagement.service;
 import com.housingmanagement.dto.response.PagedResponse;
 import com.housingmanagement.dto.response.UserResponse;
 import com.housingmanagement.entity.User;
+import com.housingmanagement.enums.RenterVerificationStatus;
 import com.housingmanagement.exception.BadRequestException;
 import com.housingmanagement.exception.ResourceNotFoundException;
 import com.housingmanagement.repository.UserRepository;
@@ -70,6 +71,20 @@ public class UserService {
 
         user.setEmailVerified(verified);
         log.info("User id={} set emailVerified={} by {}", userId, verified, principal.getEmail());
+        return UserResponse.from(user);
+    }
+
+    @Transactional
+    public UserResponse updateRenterVerificationStatus(Long userId, String status) {
+        UserPrincipal principal = (UserPrincipal) SecurityContextHolder
+                .getContext().getAuthentication().getPrincipal();
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "id", userId));
+
+        RenterVerificationStatus newStatus = RenterVerificationStatus.valueOf(status);
+        user.setRenterVerificationStatus(newStatus);
+        log.info("Renter verification for user id={} set to {} by {}", userId, newStatus, principal.getEmail());
         return UserResponse.from(user);
     }
 

@@ -16,6 +16,7 @@ import RequiredMark from '../components/RequiredMark.jsx'
 import CategoryPhotoSection from '../components/CategoryPhotoSection.jsx'
 import AddressMapPicker from '../components/AddressMapPicker.jsx'
 import { PHOTO_CATEGORIES } from '../constants/photoCategories.js'
+import { SkeletonTableRows, SkeletonCardList } from '../components/SkeletonRows.jsx'
 
 const PAGE_SIZE = 10
 
@@ -41,6 +42,8 @@ const emptyForm = {
   description: '',
   floors: '1',
   hasPool: false,
+  hasWesternBathroom: false,
+  hasIndianBathroom: false,
   yearBuilt: '',
   conditionStatus: 'GOOD',
   integrityScore: '50',
@@ -83,6 +86,8 @@ const toFormState = (property) => ({
   description: property.description ?? '',
   floors: property.floors,
   hasPool: property.hasPool,
+  hasWesternBathroom: property.hasWesternBathroom ?? false,
+  hasIndianBathroom: property.hasIndianBathroom ?? false,
   yearBuilt: property.yearBuilt ?? '',
   conditionStatus: property.conditionStatus,
   integrityScore: property.integrityScore,
@@ -112,6 +117,11 @@ const toFormState = (property) => ({
 
 const formatPrice = (value) =>
   Number(value).toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
+
+export const bathroomTypeLabel = (p) => {
+  const types = [p.hasWesternBathroom && 'Western', p.hasIndianBathroom && 'Indian'].filter(Boolean)
+  return types.length > 0 ? types.join(' & ') : null
+}
 
 const cloudinaryFolder = (categoryKey) =>
   `property_photos/${PHOTO_CATEGORIES.find((c) => c.key === categoryKey)?.folder ?? categoryKey.toLowerCase()}`
@@ -144,8 +154,10 @@ export default function PropertiesPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [page, setPage] = useState(0)
   const [data, setData] = useState(null)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [busyId, setBusyId] = useState(null)
+  const [deletingId, setDeletingId] = useState(null)
 
   const [titleFilter, setTitleFilter] = useState('')
   const [cityFilter, setCityFilter] = useState('')
@@ -155,6 +167,8 @@ export default function PropertiesPage() {
   const [maxBeds, setMaxBeds] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [conditionFilter, setConditionFilter] = useState('')
+  const [westernBathroomFilter, setWesternBathroomFilter] = useState(false)
+  const [indianBathroomFilter, setIndianBathroomFilter] = useState(false)
 
   const [sortField, setSortField] = useState(null)
   const [sortDir, setSortDir] = useState('asc')
@@ -173,9 +187,11 @@ export default function PropertiesPage() {
   const [customLabelDraft, setCustomLabelDraft] = useState('')
 
   const load = useCallback(() => {
+    setLoading(true)
     listProperties(page, PAGE_SIZE)
       .then(setData)
       .catch((err) => setError(apiErrorMessage(err, 'Failed to load properties')))
+      .finally(() => setLoading(false))
   }, [page])
 
   useEffect(load, [load])
@@ -201,9 +217,11 @@ export default function PropertiesPage() {
       if (maxBeds !== '' && Number(p.bedrooms) > Number(maxBeds)) return false
       if (statusFilter && p.status !== statusFilter) return false
       if (conditionFilter && p.conditionStatus !== conditionFilter) return false
+      if (westernBathroomFilter && !p.hasWesternBathroom) return false
+      if (indianBathroomFilter && !p.hasIndianBathroom) return false
       return true
     })
-  }, [data, titleFilter, cityFilter, minPrice, maxPrice, minBeds, maxBeds, statusFilter, conditionFilter])
+  }, [data, titleFilter, cityFilter, minPrice, maxPrice, minBeds, maxBeds, statusFilter, conditionFilter, westernBathroomFilter, indianBathroomFilter])
 
   const sortedContent = useMemo(() => {
     if (!sortField) return filteredContent
@@ -406,7 +424,11 @@ export default function PropertiesPage() {
     try {
       await deleteProperty(property.id)
       setToast({ type: 'success', message: 'Property deleted successfully.' })
-      load()
+      setDeletingId(property.id)
+      setTimeout(() => {
+        load()
+        setDeletingId(null)
+      }, 450)
     } catch (err) {
       const message = apiErrorMessage(err, 'Failed to delete property')
       setError(message)
@@ -416,7 +438,18 @@ export default function PropertiesPage() {
     }
   }
 
-  if (!data && !error) return <p className="muted center">Loading…</p>
+  if (!data && !error) {
+    return (
+      <div className="card">
+        <div className="page-header"><h1>Properties</h1></div>
+        <div className="table-wrapper">
+          <table>
+            <tbody><SkeletonTableRows columns={10} rows={PAGE_SIZE} /></tbody>
+          </table>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="card">
@@ -482,11 +515,11 @@ export default function PropertiesPage() {
               />
             </label>
             <label>
-              <span>Phone number<RequiredMark /></span>
+              <span>Phone No.<RequiredMark /></span>
               <input
                 value={form.phone}
                 onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value.replace(/\D/g, '').slice(0, 10) }))}
-                placeholder="Phone number"
+                placeholder="Phone No."
                 inputMode="numeric"
                 pattern="\d{10}"
                 maxLength={10}
@@ -500,11 +533,11 @@ export default function PropertiesPage() {
             </label>
             <label>
               <span>Bedrooms<RequiredMark /></span>
-              <input type="number" min="0" value={form.bedrooms} onChange={handleChange('bedrooms')} placeholder="Number of bedrooms" required />
+              <input type="number" min="0" value={form.bedrooms} onChange={handleChange('bedrooms')} placeholder="No. of bedrooms" required />
             </label>
             <label>
               <span>Bathrooms<RequiredMark /></span>
-              <input type="number" min="0" value={form.bathrooms} onChange={handleChange('bathrooms')} placeholder="Number of bathrooms" required />
+              <input type="number" min="0" value={form.bathrooms} onChange={handleChange('bathrooms')} placeholder="No. of bathrooms" required />
             </label>
             <label>
               <span>Area (sqft)<RequiredMark /></span>
@@ -561,7 +594,7 @@ export default function PropertiesPage() {
             </label>
             <label>
               Fire dept. response time (min)
-              <input type="number" min="0" step="0.1" value={form.fireDepartmentResponseTime} onChange={handleChange('fireDepartmentResponseTime')} placeholder="Number of minutes" />
+              <input type="number" min="0" step="0.1" value={form.fireDepartmentResponseTime} onChange={handleChange('fireDepartmentResponseTime')} placeholder="No. of minutes" />
             </label>
             <label>
               Community environment
@@ -587,6 +620,14 @@ export default function PropertiesPage() {
               <label className="checkbox-label">
                 <input type="checkbox" checked={form.underRenovation} onChange={handleChange('underRenovation')} />
                 Under renovation
+              </label>
+              <label className="checkbox-label">
+                <input type="checkbox" checked={form.hasWesternBathroom} onChange={handleChange('hasWesternBathroom')} />
+                Western bathroom
+              </label>
+              <label className="checkbox-label">
+                <input type="checkbox" checked={form.hasIndianBathroom} onChange={handleChange('hasIndianBathroom')} />
+                Indian bathroom
               </label>
             </div>
           </div>
@@ -739,6 +780,16 @@ export default function PropertiesPage() {
                 ))}
               </select>
             </label>
+            <div className="filters-panel-full checkbox-inline-group">
+              <label className="checkbox-label">
+                <input type="checkbox" checked={westernBathroomFilter} onChange={(e) => setWesternBathroomFilter(e.target.checked)} />
+                Western bathroom
+              </label>
+              <label className="checkbox-label">
+                <input type="checkbox" checked={indianBathroomFilter} onChange={(e) => setIndianBathroomFilter(e.target.checked)} />
+                Indian bathroom
+              </label>
+            </div>
           </div>
 
           <div className="table-wrapper">
@@ -758,14 +809,15 @@ export default function PropertiesPage() {
                 </tr>
               </thead>
               <tbody>
-                {sortedContent.map((p, index) => (
-                  <tr key={p.id}>
+                {loading && <SkeletonTableRows columns={isAdmin ? 10 : 9} rows={PAGE_SIZE} />}
+                {!loading && sortedContent.map((p, index) => (
+                  <tr key={p.id} className={p.id === deletingId ? 'row-deleting' : ''}>
                     <td>{page * PAGE_SIZE + index + 1}</td>
                     <td>{p.title}</td>
                     <td>{p.city}</td>
                     <td>{formatPrice(p.price)}</td>
                     <td>{p.bedrooms}</td>
-                    <td>{p.bathrooms}</td>
+                    <td>{p.bathrooms}{bathroomTypeLabel(p) && <span className="muted"> ({bathroomTypeLabel(p)})</span>}</td>
                     <td><span className={conditionBadgeClass(p.conditionStatus)}>{p.conditionStatus}</span></td>
                     <td>
                       <span className={`badge ${p.status === 'AVAILABLE' ? 'ok' : 'warn'}`}>{p.status}</span>
@@ -799,10 +851,10 @@ export default function PropertiesPage() {
                     )}
                   </tr>
                 ))}
-                {data.content.length > 0 && filteredContent.length === 0 && (
+                {!loading && data.content.length > 0 && filteredContent.length === 0 && (
                   <tr><td colSpan={isAdmin ? 10 : 9} className="muted center">No properties match these filters.</td></tr>
                 )}
-                {data.content.length === 0 && (
+                {!loading && data.content.length === 0 && (
                   <tr><td colSpan={isAdmin ? 10 : 9} className="muted center">No properties yet.</td></tr>
                 )}
               </tbody>
@@ -810,8 +862,9 @@ export default function PropertiesPage() {
           </div>
 
           <div className="mobile-card-list">
-            {sortedContent.map((p, index) => (
-              <div key={p.id} className="record-card">
+            {loading && <SkeletonCardList count={PAGE_SIZE} />}
+            {!loading && sortedContent.map((p, index) => (
+              <div key={p.id} className={`record-card${p.id === deletingId ? ' row-deleting' : ''}`}>
                 <div className="record-card-header">
                   <h3>{p.title}</h3>
                   <span className={`badge ${p.status === 'AVAILABLE' ? 'ok' : 'warn'}`}>{p.status}</span>
@@ -821,7 +874,7 @@ export default function PropertiesPage() {
                   <div className="record-card-row"><dt>City</dt><dd>{p.city}</dd></div>
                   <div className="record-card-row"><dt>Price</dt><dd>{formatPrice(p.price)}</dd></div>
                   <div className="record-card-row"><dt>Bedrooms</dt><dd>{p.bedrooms}</dd></div>
-                  <div className="record-card-row"><dt>Bathroom</dt><dd>{p.bathrooms}</dd></div>
+                  <div className="record-card-row"><dt>Bathroom</dt><dd>{p.bathrooms}{bathroomTypeLabel(p) && ` (${bathroomTypeLabel(p)})`}</dd></div>
                   <div className="record-card-row">
                     <dt>Condition</dt>
                     <dd><span className={conditionBadgeClass(p.conditionStatus)}>{p.conditionStatus}</span></dd>
@@ -854,20 +907,20 @@ export default function PropertiesPage() {
                 )}
               </div>
             ))}
-            {data.content.length > 0 && filteredContent.length === 0 && (
+            {!loading && data.content.length > 0 && filteredContent.length === 0 && (
               <p className="muted center">No properties match these filters.</p>
             )}
-            {data.content.length === 0 && (
+            {!loading && data.content.length === 0 && (
               <p className="muted center">No properties yet.</p>
             )}
           </div>
 
           <div className="pagination">
-            <button className="properties-page-btn" disabled={data.page === 0} onClick={() => setPage(page - 1)}>Previous</button>
+            <button className="properties-page-btn" disabled={loading || data.page === 0} onClick={() => setPage(page - 1)}>Previous</button>
             <span className="muted">
               Page {data.page + 1} of {Math.max(data.totalPages, 1)} ({data.totalElements} properties)
             </span>
-            <button className="properties-page-btn" disabled={data.last} onClick={() => setPage(page + 1)}>Next</button>
+            <button className="properties-page-btn" disabled={loading || data.last} onClick={() => setPage(page + 1)}>Next</button>
           </div>
         </>
       )}

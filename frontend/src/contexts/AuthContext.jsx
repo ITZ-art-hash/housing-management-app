@@ -44,9 +44,19 @@ export function AuthProvider({ children }) {
     user,
     loading,
     isAdmin: user?.role === 'ROLE_ADMIN',
+    isRenter: user?.role === 'ROLE_RENTER',
+    isTenant: user?.role === 'ROLE_TENANT',
+    // Only meaningful for renters — 'PENDING' | 'VERIFIED' | 'REJECTED'. Renters can't post
+    // properties until an admin sets this to VERIFIED (see UsersPage renter-verification action).
+    renterVerificationStatus: user?.renterVerificationStatus ?? null,
     login,
     register,
     logout,
+    refreshUser: async () => {
+      const me = await getMe()
+      setUser(me)
+      return me
+    },
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

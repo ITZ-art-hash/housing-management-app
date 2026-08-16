@@ -15,6 +15,9 @@ public record UserResponse(
         String role,
         boolean emailVerified,
         boolean active,
+        String idProofType,
+        String idProofUrl,
+        String renterVerificationStatus,
         LocalDateTime createdDate
 ) {
 
@@ -30,6 +33,9 @@ public record UserResponse(
                 user.getRole().name(),
                 user.isEmailVerified(),
                 user.isActive(),
+                user.getIdProofType() == null ? null : user.getIdProofType().name(),
+                user.getIdProofUrl(),
+                user.getRenterVerificationStatus() == null ? null : user.getRenterVerificationStatus().name(),
                 user.getCreatedDate());
     }
 }

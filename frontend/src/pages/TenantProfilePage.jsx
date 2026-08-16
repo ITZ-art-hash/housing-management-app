@@ -8,6 +8,8 @@ import RequiredMark from '../components/RequiredMark.jsx'
 import GuarantorDocumentUploader from '../components/GuarantorDocumentUploader.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import Toast from '../components/Toast.jsx'
+import SearchableSelect from '../components/SearchableSelect.jsx'
+import { TENANT_ONBOARDING_PREFILL_KEY } from '../constants/onboarding.js'
 
 const VERIFICATION_BADGES = [
   { key: 'identityVerified', label: 'Identity Verified' },
@@ -55,10 +57,22 @@ const HOUSE_VIBE_OPTIONS = [
 const EMAIL_PATTERN = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
 const isValidEmail = (value) => EMAIL_PATTERN.test(value)
 
+const readOnboardingPrefill = () => {
+  try {
+    const raw = localStorage.getItem(TENANT_ONBOARDING_PREFILL_KEY)
+    if (!raw) return null
+    localStorage.removeItem(TENANT_ONBOARDING_PREFILL_KEY)
+    return JSON.parse(raw)
+  } catch {
+    return null
+  }
+}
+
 const emptyForm = {
   phone: '',
   email: '',
   budget: '',
+  moveInDate: '',
   preferredBedroomsMin: '',
   preferredBedroomsMax: '',
   prefersPool: false,
@@ -87,6 +101,7 @@ const toFormState = (profile) => ({
   phone: profile.phone ?? '',
   email: profile.email ?? '',
   budget: profile.budget,
+  moveInDate: profile.moveInDate ?? '',
   preferredBedroomsMin: profile.preferredBedroomsMin,
   preferredBedroomsMax: profile.preferredBedroomsMax,
   prefersPool: profile.prefersPool,
@@ -140,7 +155,20 @@ export default function TenantProfilePage() {
         return listGuarantorDocuments(profile.id)
       })
       .then((docs) => docs && setDocuments(docs))
-      .catch(() => {})
+      .catch(() => {
+        // No profile yet — a brand-new tenant. Pick up whatever they already told us at
+        // registration (budget / move-in date / roommate preference) instead of making them
+        // retype it.
+        const prefill = readOnboardingPrefill()
+        if (prefill) {
+          setForm((f) => ({
+            ...f,
+            budget: prefill.budget ?? f.budget,
+            moveInDate: prefill.moveInDate ?? f.moveInDate,
+            seekingRoommate: prefill.seekingRoommate ?? f.seekingRoommate,
+          }))
+        }
+      })
       .finally(() => setLoading(false))
   }, [])
 
@@ -246,6 +274,7 @@ export default function TenantProfilePage() {
     const payload = {
       ...form,
       budget: Number(form.budget),
+      moveInDate: form.moveInDate === '' ? null : form.moveInDate,
       preferredBedroomsMin: Number(form.preferredBedroomsMin),
       preferredBedroomsMax: Number(form.preferredBedroomsMax),
       preferredLocationRating: form.preferredLocationRating || null,
@@ -306,16 +335,16 @@ export default function TenantProfilePage() {
         <div className="form-grid">
           {profileId && (
             <label>
-              ID Number
+              ID No.
               <input value={profileId} disabled />
             </label>
           )}
           <label>
-            <span>Phone number<RequiredMark /></span>
+            <span>Phone No.<RequiredMark /></span>
             <input
               value={form.phone}
               onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value.replace(/\D/g, '').slice(0, 10) }))}
-              placeholder="Enter phone number"
+              placeholder="Enter phone no."
               inputMode="numeric"
               pattern="\d{10}"
               maxLength={10}
@@ -323,7 +352,7 @@ export default function TenantProfilePage() {
               required
             />
           </label>
-          <label className="field-with-popup">
+          <label>
             <span>Email<RequiredMark /></span>
             <input
               type="email"
@@ -334,14 +363,16 @@ export default function TenantProfilePage() {
               required
             />
             {emailInvalid && (
-              <div className="popup-tooltip" role="alert">
-                Enter a valid email address (e.g. you@example.com).
-              </div>
+              <p className="field-error" role="alert">Enter a valid email address (e.g. you@example.com).</p>
             )}
           </label>
           <label>
             <span>Budget (INR)<RequiredMark /></span>
             <input type="number" min="0" step="0.01" value={form.budget} onChange={handleChange('budget')} placeholder="Enter budget" required />
+          </label>
+          <label>
+            Move-in date
+            <input type="date" value={form.moveInDate} onChange={handleChange('moveInDate')} />
           </label>
           <label>
             <span>Preferred min bedrooms<RequiredMark /></span>
@@ -420,11 +451,12 @@ export default function TenantProfilePage() {
               </label>
               <label>
                 Dietary preference
-                <select value={form.dietaryPreference} onChange={handleChange('dietaryPreference')}>
-                  {DIETARY_PREFERENCE_OPTIONS.map((o) => (
-                    <option key={o} value={o}>{o || 'No preference'}</option>
-                  ))}
-                </select>
+                <SearchableSelect
+                  value={form.dietaryPreference}
+                  onChange={(value) => setForm((f) => ({ ...f, dietaryPreference: value }))}
+                  options={DIETARY_PREFERENCE_OPTIONS.map((o) => ({ value: o, label: o || 'No preference' }))}
+                  placeholder="No preference"
+                />
               </label>
 
               <label>
@@ -461,11 +493,12 @@ export default function TenantProfilePage() {
               </label>
               <label>
                 Work / study schedule
-                <select value={form.workSchedule} onChange={handleChange('workSchedule')}>
-                  {WORK_SCHEDULE_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>{o.label}</option>
-                  ))}
-                </select>
+                <SearchableSelect
+                  value={form.workSchedule}
+                  onChange={(value) => setForm((f) => ({ ...f, workSchedule: value }))}
+                  options={WORK_SCHEDULE_OPTIONS}
+                  placeholder="Not specified"
+                />
               </label>
 
               <label>
@@ -542,6 +575,9 @@ export default function TenantProfilePage() {
             View roommate matches
           </button>
         )}
+        <button type="button" className="secondary tenant-profile-btn" onClick={() => navigate('/personality-test')} disabled={saving}>
+          Take personality test
+        </button>
       </div>
     </div>
   )

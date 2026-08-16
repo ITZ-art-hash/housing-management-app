@@ -52,7 +52,7 @@ class PropertyControllerIT {
                 .lastName("User")
                 .email("search.user@example.com")
                 .password("hashed")
-                .role(Role.ROLE_USER)
+                .role(Role.ROLE_TENANT)
                 .emailVerified(true)
                 .build()));
 

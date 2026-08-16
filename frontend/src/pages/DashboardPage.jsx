@@ -7,7 +7,6 @@ import { getDashboardSummary } from '../api/dashboard.js'
 import { apiErrorMessage } from '../api/errors.js'
 import { formatDate } from '../utils/format.js'
 import ChartPanel from '../components/ChartPanel.jsx'
-import { useAuth } from '../contexts/AuthContext.jsx'
 import { conditionBadgeClass } from './PropertiesPage.jsx'
 
 const formatPrice = (value) =>
@@ -46,7 +45,6 @@ function KpiSkeleton() {
 }
 
 export default function DashboardPage() {
-  const { isAdmin } = useAuth()
   const [summary, setSummary] = useState(null)
   const [error, setError] = useState(null)
 
@@ -75,11 +73,11 @@ export default function DashboardPage() {
           </section>
 
           <section className="quick-actions">
-            {isAdmin && <Link to="/properties?new=true"><button className="secondary">Add Property</button></Link>}
-            <Link to="/tenant-profile"><button className="secondary">Update Tenant Preferences</button></Link>
-            <Link to="/matches"><button className="secondary">Run Matching Engine</button></Link>
-            <Link to="/matches"><button className="secondary">View Low Match Properties</button></Link>
-            <Link to="/properties/search"><button className="secondary">View High Demand Areas</button></Link>
+            <Link to="/properties?new=true"><button className="secondary">Add Property</button></Link>
+            <Link to="/properties"><button className="secondary">View All Properties</button></Link>
+            <Link to="/users"><button className="secondary">Manage Users</button></Link>
+            <Link to="/tenants"><button className="secondary">Manage Tenants</button></Link>
+            <Link to="/analytics"><button className="secondary">View Analytics</button></Link>
           </section>
 
           {summary.insights.length > 0 && (

@@ -3,8 +3,10 @@ package com.housingmanagement.repository;
 import com.housingmanagement.entity.Property;
 import com.housingmanagement.enums.CommunityEnvironment;
 import com.housingmanagement.enums.ConditionStatus;
+import com.housingmanagement.enums.FurnishedStatus;
 import com.housingmanagement.enums.LocationRating;
 import com.housingmanagement.enums.PriceRange;
+import com.housingmanagement.enums.PropertyStatus;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
@@ -34,6 +36,14 @@ public final class PropertySpecifications {
 
     public static Specification<Property> hasPool(Boolean hasPool) {
         return (root, query, cb) -> hasPool == null ? cb.conjunction() : cb.equal(root.get("hasPool"), hasPool);
+    }
+
+    public static Specification<Property> hasWesternBathroom(Boolean value) {
+        return (root, query, cb) -> value == null ? cb.conjunction() : cb.equal(root.get("hasWesternBathroom"), value);
+    }
+
+    public static Specification<Property> hasIndianBathroom(Boolean value) {
+        return (root, query, cb) -> value == null ? cb.conjunction() : cb.equal(root.get("hasIndianBathroom"), value);
     }
 
     public static Specification<Property> locationRating(LocationRating rating) {
@@ -82,6 +92,102 @@ public final class PropertySpecifications {
 
     public static Specification<Property> visitorLoggingPolicy(Boolean value) {
         return (root, query, cb) -> value == null ? cb.conjunction() : cb.equal(root.get("visitorLoggingPolicy"), value);
+    }
+
+    public static Specification<Property> isSharedProperty(Boolean value) {
+        return (root, query, cb) -> value == null ? cb.conjunction() : cb.equal(root.get("sharedProperty"), value);
+    }
+
+    public static Specification<Property> ownedBy(Long ownerId) {
+        return (root, query, cb) -> ownerId == null ? cb.conjunction() : cb.equal(root.get("owner").get("id"), ownerId);
+    }
+
+    public static Specification<Property> hasStatus(PropertyStatus status) {
+        return (root, query, cb) -> status == null ? cb.conjunction() : cb.equal(root.get("status"), status);
+    }
+
+    public static Specification<Property> isActive(Boolean value) {
+        return (root, query, cb) -> value == null ? cb.conjunction() : cb.equal(root.get("active"), value);
+    }
+
+    public static Specification<Property> hasGym(Boolean value) {
+        return (root, query, cb) -> value == null ? cb.conjunction() : cb.equal(root.get("hasGym"), value);
+    }
+
+    public static Specification<Property> hasElevator(Boolean value) {
+        return (root, query, cb) -> value == null ? cb.conjunction() : cb.equal(root.get("hasElevator"), value);
+    }
+
+    public static Specification<Property> hasParking(Boolean value) {
+        return (root, query, cb) -> value == null ? cb.conjunction() : cb.equal(root.get("hasParking"), value);
+    }
+
+    public static Specification<Property> hasSecurity(Boolean value) {
+        return (root, query, cb) -> value == null ? cb.conjunction() : cb.equal(root.get("hasSecurity"), value);
+    }
+
+    public static Specification<Property> furnishedStatus(FurnishedStatus value) {
+        return (root, query, cb) -> value == null ? cb.conjunction() : cb.equal(root.get("furnishedStatus"), value);
+    }
+
+    public static Specification<Property> hasAc(Boolean value) {
+        return (root, query, cb) -> value == null ? cb.conjunction() : cb.equal(root.get("hasAc"), value);
+    }
+
+    public static Specification<Property> hasInternet(Boolean value) {
+        return (root, query, cb) -> value == null ? cb.conjunction() : cb.equal(root.get("hasInternet"), value);
+    }
+
+    public static Specification<Property> hasWashingMachine(Boolean value) {
+        return (root, query, cb) -> value == null ? cb.conjunction() : cb.equal(root.get("hasWashingMachine"), value);
+    }
+
+    public static Specification<Property> hasRefrigerator(Boolean value) {
+        return (root, query, cb) -> value == null ? cb.conjunction() : cb.equal(root.get("hasRefrigerator"), value);
+    }
+
+    public static Specification<Property> hasSwimmingPool(Boolean value) {
+        return (root, query, cb) -> value == null ? cb.conjunction() : cb.equal(root.get("hasSwimmingPool"), value);
+    }
+
+    public static Specification<Property> hasGarden(Boolean value) {
+        return (root, query, cb) -> value == null ? cb.conjunction() : cb.equal(root.get("hasGarden"), value);
+    }
+
+    public static Specification<Property> hasClubhouse(Boolean value) {
+        return (root, query, cb) -> value == null ? cb.conjunction() : cb.equal(root.get("hasClubhouse"), value);
+    }
+
+    public static Specification<Property> allowsPets(Boolean value) {
+        return (root, query, cb) -> value == null ? cb.conjunction() : cb.equal(root.get("allowsPets"), value);
+    }
+
+    public static Specification<Property> hasPowerBackup(Boolean value) {
+        return (root, query, cb) -> value == null ? cb.conjunction() : cb.equal(root.get("hasPowerBackup"), value);
+    }
+
+    public static Specification<Property> hasFireSafety(Boolean value) {
+        return (root, query, cb) -> value == null ? cb.conjunction() : cb.equal(root.get("hasFireSafety"), value);
+    }
+
+    public static Specification<Property> hasAtmNearby(Boolean value) {
+        return (root, query, cb) -> value == null ? cb.conjunction() : cb.equal(root.get("hasAtmNearby"), value);
+    }
+
+    public static Specification<Property> nearWellKnownPlace(Boolean value) {
+        return (root, query, cb) -> value == null ? cb.conjunction() : cb.equal(root.get("nearWellKnownPlace"), value);
+    }
+
+    public static Specification<Property> titleOrCityContains(String value) {
+        return (root, query, cb) -> {
+            if (value == null || value.isBlank()) {
+                return cb.conjunction();
+            }
+            String pattern = "%" + value.toLowerCase() + "%";
+            return cb.or(
+                    cb.like(cb.lower(root.get("title")), pattern),
+                    cb.like(cb.lower(root.get("city")), pattern));
+        };
     }
 
     /**

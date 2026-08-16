@@ -5,11 +5,12 @@ import { getRoommateMatches } from '../api/roommates.js'
 import { apiErrorMessage } from '../api/errors.js'
 
 const CATEGORY_MAX = {
-  budget: 40,
-  cleanliness: 20,
-  sleepSchedule: 20,
+  budget: 35,
+  cleanliness: 15,
+  sleepSchedule: 15,
   smoking: 10,
   pets: 10,
+  personality: 15,
 }
 
 const CATEGORY_LABELS = {
@@ -18,6 +19,7 @@ const CATEGORY_LABELS = {
   sleepSchedule: 'sleep schedule',
   smoking: 'smoking',
   pets: 'pets',
+  personality: 'personality',
 }
 
 const formatPrice = (value) =>

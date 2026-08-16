@@ -18,6 +18,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "tenant_profiles")
@@ -130,6 +131,21 @@ public class TenantProfile extends BaseEntity {
     @Column(name = "room_arrangement", length = 30)
     private RoomArrangement roomArrangement;
 
+    @Column(name = "personality_openness")
+    private Integer personalityOpenness;
+
+    @Column(name = "personality_conscientiousness")
+    private Integer personalityConscientiousness;
+
+    @Column(name = "personality_extraversion")
+    private Integer personalityExtraversion;
+
+    @Column(name = "personality_agreeableness")
+    private Integer personalityAgreeableness;
+
+    @Column(name = "personality_neuroticism")
+    private Integer personalityNeuroticism;
+
     @Column(name = "identity_verified", nullable = false)
     private boolean identityVerified;
 
@@ -138,4 +154,7 @@ public class TenantProfile extends BaseEntity {
 
     @Column(name = "past_landlord_reference_verified", nullable = false)
     private boolean pastLandlordReferenceVerified;
+
+    @Column(name = "move_in_date")
+    private LocalDate moveInDate;
 }

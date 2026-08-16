@@ -20,8 +20,10 @@ export default function LoginPage() {
     setError(null)
     setSubmitting(true)
     try {
-      await login(email, password)
-      navigate('/')
+      const me = await login(email, password)
+      if (me.role === 'ROLE_RENTER') navigate('/renter/dashboard')
+      else if (me.role === 'ROLE_TENANT') navigate('/tenant/dashboard')
+      else navigate('/')
     } catch (err) {
       setError(apiErrorMessage(err, 'Login failed'))
     } finally {
@@ -31,7 +33,6 @@ export default function LoginPage() {
 
   return (
     <AuthLayout title="Welcome" subtitle="Login with Email">
-      {error && <p className="error">{error}</p>}
       <form onSubmit={handleSubmit} className="auth-form">
         <label>
           <span>Email Id<RequiredMark /></span>
@@ -60,6 +61,7 @@ export default function LoginPage() {
               required
             />
           </div>
+          {error && <p className="field-error" role="alert">{error}</p>}
         </label>
         <div className="auth-form-links">
           <Link to="/forgot-password">Forgot your password?</Link>

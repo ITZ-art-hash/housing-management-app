@@ -81,6 +81,12 @@ public class TenantProfileService {
         profile.setRoommatesNeeded(request.roommatesNeeded());
         profile.setApplyPreferencesToAllSpots(request.applyPreferencesToAllSpots());
         profile.setRoomArrangement(request.roomArrangement());
+        profile.setPersonalityOpenness(request.personalityOpenness());
+        profile.setPersonalityConscientiousness(request.personalityConscientiousness());
+        profile.setPersonalityExtraversion(request.personalityExtraversion());
+        profile.setPersonalityAgreeableness(request.personalityAgreeableness());
+        profile.setPersonalityNeuroticism(request.personalityNeuroticism());
+        profile.setMoveInDate(request.moveInDate());
 
         TenantProfile saved = tenantProfileRepository.save(profile);
         log.info("Saved tenant profile id={} for userId={}", saved.getId(), userId);
@@ -132,6 +138,12 @@ public class TenantProfileService {
         profile.setRoommatesNeeded(request.roommatesNeeded());
         profile.setApplyPreferencesToAllSpots(request.applyPreferencesToAllSpots());
         profile.setRoomArrangement(request.roomArrangement());
+        profile.setPersonalityOpenness(request.personalityOpenness());
+        profile.setPersonalityConscientiousness(request.personalityConscientiousness());
+        profile.setPersonalityExtraversion(request.personalityExtraversion());
+        profile.setPersonalityAgreeableness(request.personalityAgreeableness());
+        profile.setPersonalityNeuroticism(request.personalityNeuroticism());
+        profile.setMoveInDate(request.moveInDate());
 
         TenantProfile saved = tenantProfileRepository.save(profile);
         log.info("Admin updated tenant profile id={}", id);

@@ -64,7 +64,7 @@ class AuthControllerIT {
                         .lastName("Flow")
                         .email(SEEDED_EMAIL)
                         .password(passwordEncoder.encode(SEEDED_PASSWORD))
-                        .role(Role.ROLE_USER)
+                        .role(Role.ROLE_TENANT)
                         .emailVerified(true)
                         .build()));
     }
@@ -86,7 +86,8 @@ class AuthControllerIT {
     @Test
     void register_createsUserAndIssuesVerificationToken() throws Exception {
         String email = "brand.new.user@example.com";
-        RegisterRequest request = new RegisterRequest("Brand", "New", email, "9876543210", "Str0ng!Pass");
+        RegisterRequest request = new RegisterRequest(
+                "Brand", "New", email, "9876543210", "Str0ng!Pass", "TENANT", null, null, null);
 
         mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -102,7 +103,8 @@ class AuthControllerIT {
 
     @Test
     void register_rejectsDuplicateEmail() throws Exception {
-        RegisterRequest request = new RegisterRequest("Dup", "User", SEEDED_EMAIL, "9876543210", "Str0ng!Pass");
+        RegisterRequest request = new RegisterRequest(
+                "Dup", "User", SEEDED_EMAIL, "9876543210", "Str0ng!Pass", "TENANT", null, null, null);
 
         mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)

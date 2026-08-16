@@ -16,12 +16,14 @@ import com.housingmanagement.enums.SocialEnvironment;
 import com.housingmanagement.enums.WorkSchedule;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 public record TenantProfileRequest(
 
@@ -97,6 +99,28 @@ public record TenantProfileRequest(
 
         Boolean applyPreferencesToAllSpots,
 
-        RoomArrangement roomArrangement
+        RoomArrangement roomArrangement,
+
+        @Min(value = 0, message = "Personality openness must be at least 0")
+        @Max(value = 100, message = "Personality openness must be at most 100")
+        Integer personalityOpenness,
+
+        @Min(value = 0, message = "Personality conscientiousness must be at least 0")
+        @Max(value = 100, message = "Personality conscientiousness must be at most 100")
+        Integer personalityConscientiousness,
+
+        @Min(value = 0, message = "Personality extraversion must be at least 0")
+        @Max(value = 100, message = "Personality extraversion must be at most 100")
+        Integer personalityExtraversion,
+
+        @Min(value = 0, message = "Personality agreeableness must be at least 0")
+        @Max(value = 100, message = "Personality agreeableness must be at most 100")
+        Integer personalityAgreeableness,
+
+        @Min(value = 0, message = "Personality neuroticism must be at least 0")
+        @Max(value = 100, message = "Personality neuroticism must be at most 100")
+        Integer personalityNeuroticism,
+
+        LocalDate moveInDate
 ) {
 }

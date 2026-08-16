@@ -7,6 +7,10 @@ import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import Toast from '../components/Toast.jsx'
 import { PencilIcon, TrashIcon } from '../components/icons.jsx'
 import RequiredMark from '../components/RequiredMark.jsx'
+import SearchableSelect from '../components/SearchableSelect.jsx'
+import { SkeletonTableRows, SkeletonCardList } from '../components/SkeletonRows.jsx'
+
+const PAGE_SIZE = 10
 
 const LOCATION_RATING_OPTIONS = ['', 'EXCELLENT', 'GOOD', 'BAD']
 const COMMUNITY_ENVIRONMENT_OPTIONS = ['', 'SILENT', 'FESTIVE', 'NOISY']
@@ -95,15 +99,16 @@ const SORT_ACCESSORS = {
 export default function TenantProfilesAdminPage() {
   const [page, setPage] = useState(0)
   const [data, setData] = useState(null)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [busyId, setBusyId] = useState(null)
+  const [deletingId, setDeletingId] = useState(null)
   const [toast, setToast] = useState(null)
   const [confirmDeleteTarget, setConfirmDeleteTarget] = useState(null)
 
-  const [idFilter, setIdFilter] = useState('')
-  const [userIdFilter, setUserIdFilter] = useState('')
-  const [nameFilter, setNameFilter] = useState('')
-  const [emailFilter, setEmailFilter] = useState('')
+  // A single search box replaces the old per-field (ID / user ID / name / email) filters —
+  // it matches against every visible tenant field at once, filtered in real time.
+  const [searchTerm, setSearchTerm] = useState('')
 
   const [sortField, setSortField] = useState(null)
   const [sortDir, setSortDir] = useState('asc')
@@ -116,27 +121,28 @@ export default function TenantProfilesAdminPage() {
   const [editDocuments, setEditDocuments] = useState([])
 
   const load = useCallback(() => {
-    listTenantProfiles(page)
+    setLoading(true)
+    listTenantProfiles(page, PAGE_SIZE)
       .then(setData)
       .catch((err) => setError(apiErrorMessage(err, 'Failed to load tenants')))
+      .finally(() => setLoading(false))
   }, [page])
 
   useEffect(load, [load])
 
   const filteredContent = useMemo(() => {
     if (!data) return []
-    const idTerm = idFilter.trim()
-    const userIdTerm = userIdFilter.trim()
-    const nameTerm = nameFilter.trim().toLowerCase()
-    const emailTerm = emailFilter.trim().toLowerCase()
+    const term = searchTerm.trim().toLowerCase()
+    if (!term) return data.content
     return data.content.filter((t) => {
-      if (idTerm && !String(t.id).includes(idTerm)) return false
-      if (userIdTerm && !String(t.userId).includes(userIdTerm)) return false
-      if (nameTerm && !`${t.firstName} ${t.lastName}`.toLowerCase().includes(nameTerm)) return false
-      if (emailTerm && !t.userEmail.toLowerCase().includes(emailTerm)) return false
-      return true
+      const haystack = [
+        t.id, t.userId, `${t.firstName} ${t.lastName}`, t.userEmail, t.phone, t.budget,
+        t.preferredLocationRating, t.preferredCommunityEnvironment, t.preferredSocialEnvironment,
+        t.cleanlinessLevel, t.sleepSchedule, t.smokingPreference, t.petsPreference, t.dietaryPreference,
+      ].filter((v) => v !== null && v !== undefined).join(' ').toLowerCase()
+      return haystack.includes(term)
     })
-  }, [data, idFilter, userIdFilter, nameFilter, emailFilter])
+  }, [data, searchTerm])
 
   const sortedContent = useMemo(() => {
     if (!sortField) return filteredContent
@@ -264,7 +270,11 @@ export default function TenantProfilesAdminPage() {
     try {
       await deleteTenantProfile(target.id)
       setToast({ type: 'success', message: 'Tenant deleted successfully.' })
-      load()
+      setDeletingId(target.id)
+      setTimeout(() => {
+        load()
+        setDeletingId(null)
+      }, 450)
     } catch (err) {
       const message = apiErrorMessage(err, 'Failed to delete tenant')
       setError(message)
@@ -274,7 +284,18 @@ export default function TenantProfilesAdminPage() {
     }
   }
 
-  if (!data && !error) return <p className="muted center">Loading…</p>
+  if (!data && !error) {
+    return (
+      <div className="card">
+        <div className="page-header"><h1>Tenants</h1></div>
+        <div className="table-wrapper">
+          <table>
+            <tbody><SkeletonTableRows columns={8} rows={PAGE_SIZE} /></tbody>
+          </table>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="card">
@@ -302,11 +323,11 @@ export default function TenantProfilesAdminPage() {
           <form onSubmit={handleEditSubmit}>
             <div className="form-grid">
               <label>
-                <span>Phone number<RequiredMark /></span>
+                <span>Phone No.<RequiredMark /></span>
                 <input
                   value={editForm.phone}
                   onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value.replace(/\D/g, '').slice(0, 10) }))}
-                  placeholder="Enter phone number"
+                  placeholder="Enter phone no."
                   inputMode="numeric"
                   pattern="\d{10}"
                   maxLength={10}
@@ -409,11 +430,12 @@ export default function TenantProfilesAdminPage() {
               </label>
               <label>
                 Dietary preference
-                <select value={editForm.dietaryPreference} onChange={handleEditChange('dietaryPreference')}>
-                  {DIETARY_PREFERENCE_OPTIONS.map((o) => (
-                    <option key={o} value={o}>{o || 'No preference'}</option>
-                  ))}
-                </select>
+                <SearchableSelect
+                  value={editForm.dietaryPreference}
+                  onChange={(value) => setEditForm((f) => ({ ...f, dietaryPreference: value }))}
+                  options={DIETARY_PREFERENCE_OPTIONS.map((o) => ({ value: o, label: o || 'No preference' }))}
+                  placeholder="No preference"
+                />
               </label>
 
               <label>
@@ -450,11 +472,12 @@ export default function TenantProfilesAdminPage() {
               </label>
               <label>
                 Work / study schedule
-                <select value={editForm.workSchedule} onChange={handleEditChange('workSchedule')}>
-                  {WORK_SCHEDULE_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>{o.label}</option>
-                  ))}
-                </select>
+                <SearchableSelect
+                  value={editForm.workSchedule}
+                  onChange={(value) => setEditForm((f) => ({ ...f, workSchedule: value }))}
+                  options={WORK_SCHEDULE_OPTIONS}
+                  placeholder="Not specified"
+                />
               </label>
 
               <label>
@@ -523,21 +546,13 @@ export default function TenantProfilesAdminPage() {
       )}
 
       <div className="filters-panel">
-        <label>
-          ID Number
-          <input value={idFilter} onChange={(e) => setIdFilter(e.target.value)} placeholder="Search by ID number" />
-        </label>
-        <label>
-          User ID
-          <input value={userIdFilter} onChange={(e) => setUserIdFilter(e.target.value)} placeholder="Search by user ID" />
-        </label>
-        <label>
-          Name
-          <input value={nameFilter} onChange={(e) => setNameFilter(e.target.value)} placeholder="Search by name" />
-        </label>
-        <label>
-          Email
-          <input value={emailFilter} onChange={(e) => setEmailFilter(e.target.value)} placeholder="Search by email" />
+        <label className="filters-panel-full">
+          Search tenants
+          <input
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search by ID No., user ID, name, email, phone, budget, or preferences"
+          />
         </label>
       </div>
 
@@ -547,7 +562,7 @@ export default function TenantProfilesAdminPage() {
             <table>
               <thead>
                 <tr>
-                  <th className="sortable" onClick={() => handleSort('id')}>ID Number{sortIndicator('id')}</th>
+                  <th className="sortable" onClick={() => handleSort('id')}>ID No.{sortIndicator('id')}</th>
                   <th className="sortable" onClick={() => handleSort('userId')}>User ID{sortIndicator('userId')}</th>
                   <th className="sortable" onClick={() => handleSort('name')}>Name{sortIndicator('name')}</th>
                   <th className="sortable" onClick={() => handleSort('userEmail')}>Email{sortIndicator('userEmail')}</th>
@@ -558,8 +573,9 @@ export default function TenantProfilesAdminPage() {
                 </tr>
               </thead>
               <tbody>
-                {sortedContent.map((t) => (
-                  <tr key={t.id}>
+                {loading && <SkeletonTableRows columns={8} rows={PAGE_SIZE} />}
+                {!loading && sortedContent.map((t) => (
+                  <tr key={t.id} className={t.id === deletingId ? 'row-deleting' : ''}>
                     <td>{t.id}</td>
                     <td>{t.userId}</td>
                     <td>{t.firstName} {t.lastName}</td>
@@ -595,10 +611,10 @@ export default function TenantProfilesAdminPage() {
                     </td>
                   </tr>
                 ))}
-                {data.content.length > 0 && filteredContent.length === 0 && (
+                {!loading && data.content.length > 0 && filteredContent.length === 0 && (
                   <tr><td colSpan={8} className="muted center">No tenants match these filters.</td></tr>
                 )}
-                {data.content.length === 0 && (
+                {!loading && data.content.length === 0 && (
                   <tr><td colSpan={8} className="muted center">No tenants yet.</td></tr>
                 )}
               </tbody>
@@ -606,13 +622,14 @@ export default function TenantProfilesAdminPage() {
           </div>
 
           <div className="mobile-card-list">
-            {sortedContent.map((t) => (
-              <div key={t.id} className="record-card">
+            {loading && <SkeletonCardList count={PAGE_SIZE} />}
+            {!loading && sortedContent.map((t) => (
+              <div key={t.id} className={`record-card${t.id === deletingId ? ' row-deleting' : ''}`}>
                 <div className="record-card-header">
                   <h3>{t.firstName} {t.lastName}</h3>
                 </div>
                 <dl className="record-card-body">
-                  <div className="record-card-row"><dt>ID Number</dt><dd>{t.id}</dd></div>
+                  <div className="record-card-row"><dt>ID No.</dt><dd>{t.id}</dd></div>
                   <div className="record-card-row"><dt>User ID</dt><dd>{t.userId}</dd></div>
                   <div className="record-card-row"><dt>Email</dt><dd>{t.userEmail}</dd></div>
                   <div className="record-card-row"><dt>Phone</dt><dd>{t.phone || '—'}</dd></div>
@@ -646,20 +663,20 @@ export default function TenantProfilesAdminPage() {
                 </div>
               </div>
             ))}
-            {data.content.length > 0 && filteredContent.length === 0 && (
+            {!loading && data.content.length > 0 && filteredContent.length === 0 && (
               <p className="muted center">No tenants match these filters.</p>
             )}
-            {data.content.length === 0 && (
+            {!loading && data.content.length === 0 && (
               <p className="muted center">No tenants yet.</p>
             )}
           </div>
 
           <div className="pagination">
-            <button className="tenants-btn" disabled={data.page === 0} onClick={() => setPage(page - 1)}>Previous</button>
+            <button className="tenants-btn" disabled={loading || data.page === 0} onClick={() => setPage(page - 1)}>Previous</button>
             <span className="muted">
               Page {data.page + 1} of {Math.max(data.totalPages, 1)} ({data.totalElements} tenants)
             </span>
-            <button className="tenants-btn" disabled={data.last} onClick={() => setPage(page + 1)}>Next</button>
+            <button className="tenants-btn" disabled={loading || data.last} onClick={() => setPage(page + 1)}>Next</button>
           </div>
         </>
       )}

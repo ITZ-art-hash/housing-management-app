@@ -353,6 +353,20 @@ tr.inactive td { color: #b5a6d6; }
   white-space: nowrap;
 }
 
+/* Groups the Renter/Tenant portal nav links shown to admins under a small heading, so an
+   admin's sidebar (which surfaces every page in the app) still reads as organized sections
+   rather than one long undifferentiated list. */
+.sidebar-section-label {
+  padding: 0.9rem 1.5rem 0.3rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #9f7aea;
+  white-space: nowrap;
+}
+.sidebar.collapsed .sidebar-section-label { display: none; }
+
 .sidebar nav a svg { flex-shrink: 0; }
 
 .sidebar.collapsed nav a { justify-content: center; padding: 0.65rem 0; }
@@ -1033,51 +1047,15 @@ button.view-matches-btn { color: #2d1b4e; }
   transition: filter 0.2s ease;
   cursor: zoom-in;
 }
-/* Click opens a full-viewport lightbox (see .slideshow-lightbox below) instead of scaling
-   in place — the old in-place hover-zoom got clipped by this container's overflow:hidden,
-   which is especially cramped on the small "compact" thumbnails. The hover cue here is just
-   a subtle brightness dim, gated to pointers with real hover (mouse/trackpad) so touch taps
-   never get "stuck" in a hovered state. */
+/* Click opens the app-wide lightbox (see ImageLightboxContext / .image-lightbox-* below)
+   instead of scaling in place — the old in-place hover-zoom got clipped by this container's
+   overflow:hidden, which is especially cramped on the small "compact" thumbnails. The hover
+   cue here is just a subtle brightness dim, gated to pointers with real hover (mouse/trackpad)
+   so touch taps never get "stuck" in a hovered state. */
 @media (hover: hover) and (pointer: fine) {
   .property-slideshow-image:hover { filter: brightness(0.92); }
 }
 
-.slideshow-lightbox {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  background: rgba(20, 10, 35, 0.85);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2rem;
-  overscroll-behavior: contain;
-  cursor: zoom-out;
-}
-.slideshow-lightbox-image {
-  max-width: 90vw;
-  max-height: 90vh;
-  object-fit: contain;
-  border-radius: 8px;
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
-  cursor: default;
-}
-.slideshow-lightbox-close {
-  position: absolute;
-  top: 1rem;
-  right: 1.25rem;
-  background: rgba(255, 255, 255, 0.15);
-  color: white;
-  border: none;
-  border-radius: 50%;
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-.slideshow-lightbox-close:hover { background: rgba(255, 255, 255, 0.3); }
 .slideshow-arrow {
   position: absolute;
   top: 50%;
@@ -1376,3 +1354,402 @@ h1{
 p{
   margin-bottom: 0px;
 }
+
+/* =========================================================
+   Padding consistency — shared tokens so page/card/panel
+   spacing stays uniform across Properties, Tenants, Users,
+   Dashboard, etc. instead of each page picking its own value.
+   ========================================================= */
+:root {
+  --page-padding: 0.8rem;
+  --card-padding: 1rem;
+}
+main { padding: var(--page-padding); }
+.card { padding: var(--card-padding); }
+.filters-panel { padding-left: 0; padding-right: 0; }
+.property-card { padding: var(--card-padding); }
+
+/* =========================================================
+   Global image lightbox (any <img class="zoomable-image">,
+   plus the property slideshow's own lightbox) — full-screen,
+   dark overlay, centered, aspect ratio preserved.
+   ========================================================= */
+.zoomable-image { cursor: zoom-in; }
+
+.image-lightbox-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  background: rgba(20, 10, 35, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  cursor: zoom-out;
+}
+.image-lightbox-img {
+  max-width: 90vw;
+  max-height: 90vh;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+  cursor: default;
+}
+
+/* Close ("×") button on any full-screen image overlay — a perfect circle, white
+   background, red cross centered, so it reads clearly against a dark overlay. */
+.image-lightbox-close {
+  position: absolute;
+  top: 1rem;
+  right: 1.25rem;
+  width: 15%;
+  height: 15%;
+  max-width: 2.25rem;
+  max-height: 2.25rem;
+  aspect-ratio: 1 / 1;
+  background: white;
+  color: #c53030;
+  border: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  line-height: 1;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+.image-lightbox-close:hover { background: #fff5f5; }
+
+/* =========================================================
+   Searchable select — replaces native <select> once a
+   dropdown has more than a handful of options.
+   ========================================================= */
+.searchable-select { position: relative; }
+
+.searchable-select-native {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  height: 1px;
+}
+
+.searchable-select-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  background: white;
+  color: inherit;
+  border: 1px solid #d6bcfa;
+  border-radius: 6px;
+  padding: 0.375rem 0.5rem;
+  font-size: 1rem;
+  font-family: inherit;
+  text-align: left;
+}
+.searchable-select-trigger:hover { background: #fbf9fe; }
+
+.searchable-select-panel {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  background: white;
+  border: 1px solid #d6bcfa;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+}
+
+.searchable-select-search {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem;
+  border-bottom: 1px solid #e3d5f7;
+  color: #9f7aea;
+}
+.searchable-select-search input {
+  border: none;
+  padding: 0.1rem 0;
+  font-size: 0.9rem;
+}
+.searchable-select-search input:focus { outline: none; }
+
+.searchable-select-options {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem 0;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.searchable-select-option {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  color: #2d1b4e;
+  padding: 0.4rem 0.7rem;
+  font-size: 0.9rem;
+  border-radius: 0;
+}
+.searchable-select-option:hover { background: #f5f0fa; }
+.searchable-select-option.active { background: #e9d8fd; font-weight: 600; }
+.searchable-select-empty { padding: 0.5rem 0.7rem; font-size: 0.85rem; }
+
+/* =========================================================
+   Skeleton loading placeholders — table rows, mobile cards.
+   ========================================================= */
+.skeleton-block {
+  display: inline-block;
+  height: 0.9em;
+  width: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #f0e7fb 25%, #e3d5f7 37%, #f0e7fb 63%);
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+  color: transparent;
+}
+.skeleton-title { height: 1.1em; width: 60%; }
+.skeleton-line { height: 0.85em; margin: 0.35rem 0; }
+.skeleton-line.short { width: 50%; }
+.skeleton-card { pointer-events: none; }
+
+@keyframes skeleton-shimmer {
+  0% { background-position: 100% 50%; }
+  100% { background-position: 0 50%; }
+}
+
+/* =========================================================
+   Deletion feedback — briefly flashes the removed row/card
+   red before it disappears from the list.
+   ========================================================= */
+@keyframes row-delete-flash {
+  0% { background-color: #fed7d7; }
+  100% { background-color: #fed7d7; }
+}
+tr.row-deleting td { background-color: #fed7d7 !important; color: #c53030 !important; animation: row-delete-flash 0.4s ease-in; transition: background-color 0.3s ease; }
+.record-card.row-deleting { background-color: #fed7d7; border-color: #feb2b2; color: #c53030; transition: background-color 0.3s ease; }
+.record-card.row-deleting .record-card-row dt,
+.record-card.row-deleting .record-card-row dd { color: #c53030; }
+
+/* =========================================================
+   Field-level validation errors — always directly below the
+   input they refer to, never a tooltip or top-of-form banner.
+   ========================================================= */
+.field-error {
+  color: #c53030;
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 0.8rem;
+  margin: 0.3rem 0 0;
+}
+
+/* =========================================================
+   Password strength meter (Register page).
+   ========================================================= */
+.password-strength { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.35rem; }
+.password-strength-bar { display: flex; gap: 3px; flex: 1; }
+.password-strength-segment { flex: 1; height: 5px; border-radius: 3px; background: #e3d5f7; }
+.password-strength-segment.filled.very-weak { background: #c53030; }
+.password-strength-segment.filled.weak { background: #dd6b20; }
+.password-strength-segment.filled.fair { background: #d69e2e; }
+.password-strength-segment.filled.good { background: #38a169; }
+.password-strength-segment.filled.strong { background: #276749; }
+.password-strength-label { font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+.password-strength-label.very-weak { color: #c53030; }
+.password-strength-label.weak { color: #dd6b20; }
+.password-strength-label.fair { color: #d69e2e; }
+.password-strength-label.good { color: #38a169; }
+.password-strength-label.strong { color: #276749; }
+
+/* =========================================================
+   Personality & Psychology Compatibility Test.
+   ========================================================= */
+.flatmates-section { margin-bottom: 1.5rem; }
+.personality-trait-block { margin-bottom: 1rem; }
+.personality-question { margin: 1.5rem 0; padding-bottom: 1.25rem; border-bottom: 1px solid #f0e7fb; }
+.personality-question:last-child { border-bottom: none; padding-bottom: 0; }
+/* Vertical stack, one Likert option per row, with clear breathing room between both the
+   options within a question and the questions themselves. */
+.personality-likert { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.75rem; }
+.personality-likert-option {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 0.6rem !important;
+  font-weight: 400;
+  font-size: 0.9rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid #e3d5f7;
+  border-radius: 8px;
+  background: #fbf9fe;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.personality-likert-option:has(input:checked) { border-color: #6b46c1; background: #f3e8ff; font-weight: 600; }
+.personality-likert-option input { width: auto; }
+.personality-results { margin-top: 1rem; }
+.personality-score-row { grid-template-columns: 9rem 1fr 3.5rem; }
+.personality-results-summary { margin: 1rem 0 0; padding-left: 1.2rem; }
+.personality-results-summary li { margin: 0.3rem 0; }
+
+@media (max-width: 480px) {
+  .image-lightbox-close { top: 0.6rem; right: 0.6rem; }
+}
+
+/* =========================================================
+   Renter / Tenant role split — registration role picker,
+   verification banners, role badges (navbar user menu).
+   ========================================================= */
+.role-select-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.9rem;
+}
+@media (min-width: 481px) {
+  .role-select-grid { grid-template-columns: 1fr 1fr; }
+}
+
+.role-select-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  background: white;
+  border: 1px solid #d6bcfa;
+  border-radius: 10px;
+  padding: 1.2rem;
+  text-align: left;
+  color: #2d1b4e;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.role-select-card:hover { border-color: #6b46c1; box-shadow: 0 4px 14px rgba(107, 70, 193, 0.15); }
+.role-select-card h3 { margin: 0; font-size: 1.05rem; }
+.role-select-card svg { color: #6b46c1; }
+
+.role-selected-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #f5f0fa;
+  border: 1px solid #e3d5f7;
+  border-radius: 8px;
+  padding: 0.5rem 0.7rem;
+  font-size: 0.9rem;
+}
+
+.role-fields-section { margin-bottom: 0.3rem; }
+.role-fields-section h3 { margin-top: 0; }
+
+.verification-banner {
+  border-radius: 8px;
+  padding: 0.5rem 0.7rem;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+}
+.verification-banner.pending { background: #fefcbf; border: 1px solid #f6e05e; color: #975a16; }
+.verification-banner.verified { background: #f0fff4; border: 1px solid #9ae6b4; color: #276749; }
+.verification-banner.rejected { background: #fff5f5; border: 1px solid #feb2b2; color: #c53030; }
+
+.role-badge { margin-left: 0.3rem; padding: 0.15rem 0.45rem; font-size: 0.68rem; }
+.role-badge-role_admin { background: #e9d8fd; color: #2d1b4e; }
+.role-badge-role_renter { background: #c6f6d5; color: #276749; }
+.role-badge-role_tenant { background: #bee3f8; color: #2c5282; }
+
+/* =========================================================
+   Renter/Tenant portal — shared list/detail/wizard/analytics
+   styling used by the pages under /renter/* and tenant-facing
+   property/inquiry pages.
+   ========================================================= */
+.property-wizard-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+.property-wizard-step {
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: #f0e7fb;
+  color: #7a6a99;
+}
+.property-wizard-step.active { background: #6b46c1; color: white; }
+.property-wizard-step.done { background: #e9d8fd; color: #4a2d7d; }
+
+.property-wizard-draft-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fefcbf;
+  border: 1px solid #f6e05e;
+  color: #975a16;
+  border-radius: 8px;
+  padding: 0.4rem 0.6rem;
+  margin-bottom: 1rem;
+  font-size: 0.85rem;
+}
+
+.property-wizard-draft-discard {
+  background: none;
+  color: #975a16;
+  text-decoration: underline;
+  padding: 0;
+  font-size: 0.85rem;
+}
+
+.property-wizard-documents { margin: 0.6rem 0; }
+.property-wizard-document-list {
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.property-wizard-document-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  background: #fbf9fe;
+  border: 1px solid #e3d5f7;
+  border-radius: 6px;
+  font-size: 0.88rem;
+}
+
+.property-wizard-preview { display: grid; gap: 0.6rem; }
+.property-wizard-preview .details { margin-bottom: 0.6rem; }
+
+.property-detail-inquiry-response {
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.7rem;
+  background: #f5f0fa;
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+.property-detail-inquiry-form { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem; }
+
+.inquiry-list { display: flex; flex-direction: column; gap: 0.6rem; }
+.inquiry-item {
+  border: 1px solid #e3d5f7;
+  border-radius: 8px;
+  padding: 0.7rem;
+  background: #fbf9fe;
+}
+.inquiry-item.unread { border-left: 3px solid #6b46c1; }
+.inquiry-quick-replies { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0; }
+
+.renter-analytics-gauge { display: flex; flex-direction: column; align-items: center; }
+.renter-analytics-gauge-value { font-size: 1.3rem; font-weight: 700; color: #2d1b4e; margin-top: 0.4rem; }
+.renter-analytics-range { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
+.renter-analytics-custom-range { display: flex; gap: 0.4rem; align-items: center; }
+.renter-analytics-custom-range input { width: 8rem; }
