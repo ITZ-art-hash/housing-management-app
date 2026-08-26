@@ -1,0 +1,2346 @@
+﻿================================================================================
+                         A PROJECT REPORT ON
+
+                       HOUSING MANAGEMENT SYSTEM
+        (A Full-Stack Web Platform for Property Listing, Tenant–
+         Roommate Matching, and Rental Management)
+
+================================================================================
+
+
+
+
+                              SUBMITTED BY
+                              [Your Name]
+                              [Your Roll Number / Registration Number]
+                              [Your Class / Semester]
+
+
+                              UNDER THE GUIDANCE OF
+                              [Guide / Supervisor Name]
+
+
+                              [Department Name]
+                              [College / Institute Name]
+                              [University Name]
+                              [Academic Year]
+
+
+
+
+================================================================================
+CERTIFICATE
+================================================================================
+
+This is to certify that the project report entitled "HOUSING MANAGEMENT
+SYSTEM" is a bona fide record of work carried out by [Your Name],
+bearing Roll No. [Roll Number], in partial fulfilment of the requirements
+for the award of [Degree Name] during the academic year [Year].
+
+The project has been carried out under my supervision and guidance and
+has not been submitted elsewhere for the award of any other degree or
+diploma.
+
+
+Date:                                              Signature of Guide
+Place:                                             [Guide Name]
+
+
+                                                    Signature of HOD
+                                                    [HOD Name]
+
+
+
+
+================================================================================
+DECLARATION
+================================================================================
+
+I hereby declare that the project entitled "Housing Management System"
+submitted for the [Degree Name] is my own original work and has been
+carried out under the guidance of [Guide Name]. This report has not been
+submitted, in part or full, to any other university or institute for the
+award of any degree or diploma.
+
+
+Date:                                              [Your Name]
+Place:                                             [Roll Number]
+
+
+
+
+================================================================================
+ACKNOWLEDGEMENT
+================================================================================
+
+I would like to express my sincere gratitude to my project guide,
+[Guide Name], for the valuable guidance, encouragement, and support
+provided throughout the duration of this project. I am also thankful to
+the Head of the Department, [HOD Name], and all the faculty members of
+the [Department Name] for their continuous support.
+
+I would also like to thank my family and friends for their constant
+encouragement, which helped me complete this project successfully.
+
+
+                                                    [Your Name]
+
+
+
+
+================================================================================
+ABSTRACT
+================================================================================
+
+The "Housing Management System" is a full-stack web application designed
+to digitize and simplify the process of renting residential properties
+and finding compatible roommates. Traditional rental discovery is
+fragmented across classifieds, word-of-mouth referrals, and informal
+broker networks, offering little structured information about property
+safety, ownership legitimacy, or tenant compatibility. This project
+addresses those gaps by providing a single platform where property
+owners ("renters") can list detailed, verifiable properties, and tenants
+can search, filter, and evaluate those properties using rich structured
+data — including safety scores, amenities, distances to essential
+services, and neighbourhood characteristics.
+
+Beyond simple listing and search, the system implements a weighted
+compatibility-scoring engine that matches tenants to properties based on
+budget, location preference, property condition, accessibility, social
+and community environment, amenities, and a computed security score.
+A parallel roommate-matching module compares lifestyle attributes
+(cleanliness, sleep schedule, work schedule, dietary and smoking/drinking
+preferences, guest policy) and Big-Five-style personality traits
+(openness, conscientiousness, extraversion, agreeableness, neuroticism)
+captured through an in-app personality test, to recommend compatible
+co-tenants.
+
+The backend is implemented using Java 25 and Spring Boot 4.1, exposing a
+versioned REST API secured with JSON Web Tokens (JWT), refresh-token
+rotation, and role-based access control for three roles: Admin, Renter
+(property owner), and Tenant. The relational schema is managed through
+36 incremental Flyway migrations on PostgreSQL 17, ensuring that schema
+evolution is fully auditable and reproducible across development, test,
+and production environments. The frontend is a single-page application
+built with React 19 and Vite 6, featuring interactive maps (Leaflet),
+analytics charts (Recharts), and a responsive, role-aware navigation
+shell.
+
+The system also incorporates operational features that are typically
+absent from conventional listing platforms: safety review submissions,
+power-outage reporting per property, "well-known place" proximity data,
+guarantor-document verification, inquiry tracking between tenants and
+owners, payment record tracking, and a full administrative audit-log
+subsystem that records user activity for accountability and security
+monitoring.
+
+This report documents the complete software development lifecycle of the
+project — from requirement analysis and system design through
+implementation, security hardening, testing, and deployment
+considerations — and concludes with a discussion of the system's
+strengths, current limitations, and directions for future enhancement.
+
+
+
+
+================================================================================
+TABLE OF CONTENTS
+================================================================================
+
+Chapter 1   Introduction ..................................................  1
+Chapter 2   Literature Survey / Review of Existing Systems ...............  3
+Chapter 3   System Analysis ...............................................  5
+Chapter 4   System Design .................................................  9
+Chapter 5   Technology Stack .............................................. 14
+Chapter 6   Database Design ............................................... 18
+Chapter 7   Implementation ................................................ 23
+Chapter 8   Security Implementation ....................................... 32
+Chapter 9   Testing ........................................................ 35
+Chapter 10  Results and Discussion ........................................ 38
+Chapter 11  Advantages, Limitations and Future Scope ...................... 41
+Chapter 12  Conclusion ..................................................... 43
+References .................................................................. 44
+Appendix A — Complete REST API Reference ................................... 45
+Appendix B — Complete Database Migration History ........................... 49
+Appendix C — Glossary of Domain Enumerations ................................ 51
+
+(Page numbers are indicative — update after formatting in your word
+processor of choice.)
+
+
+
+
+================================================================================
+CHAPTER 1: INTRODUCTION
+================================================================================
+
+1.1 BACKGROUND
+--------------------------------------------------------------------------------
+Finding suitable rental accommodation is one of the most common yet most
+poorly digitized transactions in everyday life. In most regions, renters
+depend on a patchwork of classified-ad websites, social-media groups,
+local brokers, and personal referrals. This fragmented approach has
+several structural weaknesses:
+
+  - Listings are often incomplete, out of date, or duplicated across
+    multiple platforms with inconsistent information.
+  - There is no standard way to compare properties on dimensions that
+    matter for day-to-day living, such as distance to hospitals,
+    schools, and public transport, or the presence of safety
+    infrastructure like CCTV, fire exits, and gated entry.
+  - Verifying that a property is safe or that a tenant is trustworthy
+    relies almost entirely on informal reputation, which does not scale
+    and is difficult to audit.
+  - Shared-accommodation seekers (roommates) have almost no structured
+    way to check compatibility before moving in together — lifestyle
+    mismatches around cleanliness, noise, guests, or habits are a very
+    common source of post-move-in conflict.
+  - Property owners have no lightweight way to track inbound interest,
+    analyse how their listings are performing, or manage recurring
+    operational issues like power outages.
+
+The Housing Management System was conceived to address these problems
+directly by building a single, structured, role-aware platform that
+brings together property discovery, compatibility scoring, tenant
+verification, and operational transparency into one application.
+
+1.2 PROBLEM STATEMENT
+--------------------------------------------------------------------------------
+"Design and implement a secure, full-stack web application that enables
+property owners to list and manage rental properties with rich,
+structured attribute data, and enables tenants to discover, evaluate,
+and shortlist properties and compatible roommates using an objective,
+weighted compatibility-scoring mechanism — while providing
+administrators with the tools required to moderate users, audit
+activity, and monitor platform-wide analytics."
+
+1.3 EXISTING SYSTEM AND ITS LIMITATIONS
+--------------------------------------------------------------------------------
+Existing rental platforms in the market generally fall into one of the
+following categories:
+
+  a) Classified-ad portals — Free-form listings with minimal structured
+     data; search is largely limited to price, location text, and
+     number of bedrooms. There is no standardized safety or amenity
+     data, and no roommate-compatibility features.
+
+  b) Broker-mediated platforms — Rely on human intermediaries to match
+     tenants with properties. This introduces cost, delay, and
+     information asymmetry, and provides no systematic audit trail.
+
+  c) Roommate-only apps — Focus purely on matching people to each other
+     based on basic self-reported preferences, without any integration
+     to the properties themselves, so a match still requires manually
+     finding and evaluating a property elsewhere.
+
+None of these categories combine (i) verified, structured property data,
+(ii) an objective scoring algorithm for tenant-property fit, (iii)
+roommate compatibility scoring including personality traits, and (iv)
+administrative oversight with audit logging, in a single system. This
+gap is the core motivation for the proposed system.
+
+1.4 PROPOSED SYSTEM
+--------------------------------------------------------------------------------
+The proposed Housing Management System is a unified platform with three
+primary user roles:
+
+  - ADMIN — Oversees the platform: manages user accounts (activation /
+    deactivation / deletion), verifies renter identities, reviews
+    platform-wide audit logs, and views aggregate analytics.
+
+  - RENTER (Property Owner) — Lists properties with detailed structured
+    data (pricing, physical attributes, safety features, amenities,
+    proximity to essential services), manages a "Go Live" publishing
+    workflow, uploads categorized property photos, responds to tenant
+    inquiries, tracks power outages, and views owner-facing analytics
+    (views, inquiry trends, top-performing listings).
+
+  - TENANT — Builds a detailed profile (budget, preferred bedrooms,
+    lifestyle preferences, personality-test results), searches and
+    filters properties on a map, views a computed match score per
+    property, browses roommate matches, submits inquiries, saves
+    favourite properties, uploads guarantor documents, and submits
+    safety reviews.
+
+A public, unauthenticated "browse" page is also provided so that
+prospective users can preview available listings before registering.
+
+1.5 OBJECTIVES
+--------------------------------------------------------------------------------
+The specific objectives of this project are:
+
+  1. To design a normalized, versioned relational schema capable of
+     representing a rich set of property, tenant, and operational
+     attributes.
+  2. To implement secure, stateless authentication using JWT access and
+     refresh tokens, with brute-force protection and rate limiting.
+  3. To implement role-based authorization so that Admin, Renter, and
+     Tenant users each see only the functionality relevant to their
+     role.
+  4. To design and implement a transparent, weighted scoring algorithm
+     that computes a 0–100 compatibility score between a tenant profile
+     and a property listing, broken down by category (budget, location,
+     condition, accessibility, environment, amenities, security).
+  5. To design and implement a roommate-compatibility algorithm that
+     compares lifestyle attributes and personality-test results between
+     tenants.
+  6. To provide interactive, map-based property discovery using
+     geocoding and Leaflet.
+  7. To provide analytics dashboards (for admins and renters) built on
+     real usage data (property views, inquiry counts, price
+     distributions).
+  8. To provide full audit logging of user actions for accountability
+     and security monitoring.
+  9. To ensure the system is deployable across dev, test, and production
+     environments using environment-specific configuration profiles and
+     cloud-managed secrets.
+
+1.6 SCOPE OF THE PROJECT
+--------------------------------------------------------------------------------
+The scope of the current implementation includes:
+
+  In scope:
+    - Multi-role authentication and authorization.
+    - End-to-end property lifecycle: creation, editing, photo
+      management, publishing ("go live"), search, and status updates.
+    - Tenant profile management and personality assessment.
+    - Weighted property-match scoring and roommate-match scoring.
+    - Inquiry creation, listing, and status/response management.
+    - Safety reviews, power-outage tracking, and well-known-place data.
+    - Guarantor document upload and management.
+    - Payment record tracking (data model and API; no live payment
+      gateway integration).
+    - Admin user management and platform-wide/per-user audit logging.
+    - Property and renter analytics dashboards.
+    - Responsive, role-aware single-page frontend with interactive maps.
+
+  Out of scope (see Chapter 11 — Future Scope):
+    - Live outbound email delivery (currently stubbed/logged).
+    - Real-time chat/messaging between tenants and renters.
+    - Integration with a live payment gateway (e.g., Razorpay, Stripe).
+    - Mobile native applications (the web app is responsive but there is
+      no dedicated iOS/Android client).
+
+1.7 ORGANIZATION OF THE REPORT
+--------------------------------------------------------------------------------
+The remainder of this report is organized as follows. Chapter 2 surveys
+existing systems and positions this project relative to them. Chapter 3
+covers system analysis, including functional and non-functional
+requirements and feasibility. Chapter 4 presents the system design,
+including architecture, data flow, and entity relationships. Chapter 5
+details the technology stack and the rationale behind each choice.
+Chapter 6 documents the database design. Chapter 7 explains the
+implementation of every functional module, including the matching
+algorithms. Chapter 8 focuses specifically on security. Chapter 9
+describes the testing strategy. Chapter 10 discusses results. Chapter 11
+covers advantages, limitations, and future scope, and Chapter 12
+concludes the report. Appendices provide a complete API reference,
+migration history, and glossary.
+
+
+
+
+================================================================================
+CHAPTER 2: LITERATURE SURVEY / REVIEW OF EXISTING SYSTEMS
+================================================================================
+
+2.1 OVERVIEW OF EXISTING APPROACHES
+--------------------------------------------------------------------------------
+To motivate the design decisions of this project, existing approaches to
+rental discovery and roommate matching were studied at a conceptual
+level:
+
+  1. General classified/listing portals — These platforms allow any
+     user to post a property with a title, description, price, and a
+     handful of photos. Search is typically limited to a text query,
+     price range, and city/locality. There is no standard schema for
+     safety features (CCTV, gated entry, fire exits), so tenants cannot
+     filter or compare on these dimensions. There is also no concept of
+     a "match score" — search results are typically sorted by recency
+     or price alone.
+
+  2. Broker/agency-mediated services — A human intermediary curates
+     listings and matches tenants to properties, usually for a fee.
+     While this can improve match quality through personal judgement,
+     it does not scale, is not transparent (the matching logic is not
+     visible or auditable), and introduces a cost and delay that
+     self-service platforms avoid.
+
+  3. Roommate-finder applications — These focus on matching people
+     based on self-reported lifestyle answers (e.g., "Are you a smoker?
+     Do you keep late hours?"). They are typically decoupled from actual
+     property listings — a user must still separately find and secure a
+     property once a roommate match is found, which duplicates effort
+     and increases the chance that a matched pair cannot find a property
+     that satisfies both of their constraints simultaneously.
+
+  4. Property-management/ERP systems — Larger platforms exist for
+     landlords to manage a portfolio (leases, rent collection,
+     maintenance tickets), but these are typically closed, expensive,
+     B2B systems that assume the landlord relationship already exists;
+     they are not designed for prospective-tenant discovery or
+     compatibility scoring.
+
+2.2 GAPS IDENTIFIED
+--------------------------------------------------------------------------------
+Across all four categories, the following capabilities were consistently
+missing or weak:
+
+  - A single structured schema that captures both hard property facts
+    (bedrooms, price, area) and soft/quality-of-life facts (distance to
+    healthcare/education, community and social environment, safety
+    infrastructure) in a form that can be queried, filtered, and scored
+    programmatically.
+  - A transparent scoring mechanism that combines multiple weighted
+    factors into a single, explainable compatibility score, rather than
+    opaque "recommended for you" black boxes.
+  - Integration between property discovery and roommate discovery, so
+    that a tenant can find both a property and a compatible roommate for
+    that property in one flow.
+  - Administrative accountability: a visible, queryable audit trail of
+    user actions, useful both for security investigations and for
+    understanding platform usage.
+  - Operational transparency for tenants already living somewhere or
+    evaluating a property, such as historical power-outage frequency and
+    crowd-sourced safety reviews.
+
+2.3 JUSTIFICATION FOR THE PROPOSED SYSTEM
+--------------------------------------------------------------------------------
+The Housing Management System is designed specifically to close the
+gaps above:
+
+  - A single Property entity models over 90 structured attributes
+    spanning pricing, physical characteristics, safety infrastructure,
+    amenities (building, utilities, outdoor/recreation, transportation,
+    banking, pets, parking), and geolocation — all queryable and
+    filterable.
+  - The MatchScoringEngine (Chapter 7) computes an explainable, additive
+    0–100 score across seven weighted categories, so a tenant can see
+    exactly why a property scored the way it did.
+  - The RoommateMatchingService compares lifestyle and personality data
+    directly against tenants who are also searching, integrated into
+    the same account and profile used for property search.
+  - A dedicated audit-logging subsystem (backed by AOP interceptors)
+    records administrative and user actions, exposed through
+    admin-only endpoints with per-user and time-windowed views.
+  - Dedicated entities for SafetyReview and PowerOutage give tenants
+    operational, crowd-sourced insight that static listings do not
+    provide.
+
+This positions the system as a more complete, transparent, and
+data-driven alternative to the fragmented status quo.
+
+
+
+
+================================================================================
+CHAPTER 3: SYSTEM ANALYSIS
+================================================================================
+
+3.1 FUNCTIONAL REQUIREMENTS
+--------------------------------------------------------------------------------
+FR-1   The system shall allow a new user to register with an email,
+       password, and role-appropriate details, and shall send/queue an
+       email-verification token.
+FR-2   The system shall allow a registered user to log in and receive a
+       short-lived JWT access token and a longer-lived, rotating refresh
+       token.
+FR-3   The system shall allow a logged-in user to refresh an expired
+       access token using a valid refresh token, and to log out
+       (invalidating the refresh token).
+FR-4   The system shall allow a user to request a password reset via a
+       time-limited token sent to their registered email.
+FR-5   The system shall enforce account lockout after repeated failed
+       login attempts, using a decaying failed-login score.
+FR-6   The system shall allow a RENTER to create, update, publish
+       ("go live"), and delete property listings, including uploading
+       and categorizing multiple photos per property.
+FR-7   The system shall allow a TENANT to search and filter properties
+       by price, bedrooms, location rating, amenities, and other
+       structured attributes, including a map-based view.
+FR-8   The system shall compute and display a weighted match score
+       (0–100) between a tenant's profile and each property, with a
+       category-level breakdown.
+FR-9   The system shall allow a TENANT to complete a personality
+       assessment and a roommate-preferences questionnaire, and shall
+       compute roommate compatibility scores against other tenants.
+FR-10  The system shall allow a TENANT to submit an inquiry on a
+       property, and shall allow the owning RENTER to view, respond to,
+       and change the status of that inquiry.
+FR-11  The system shall allow a TENANT to save/bookmark properties for
+       later viewing.
+FR-12  The system shall allow a TENANT to submit a safety review for a
+       property, and shall compute an aggregate/average safety rating
+       per property.
+FR-13  The system shall allow a RENTER to log and resolve power-outage
+       incidents for their properties, and shall allow tenants to view
+       active outages.
+FR-14  The system shall allow a TENANT to upload and manage guarantor
+       verification documents.
+FR-15  The system shall record payment entries associated with a tenancy
+       (type, method, status).
+FR-16  The system shall provide an ADMIN with a paginated user-management
+       view supporting activation/deactivation, identity/renter
+       verification status changes, and account deletion.
+FR-17  The system shall provide an ADMIN with a queryable audit log of
+       user actions, filterable platform-wide, per user, for "today",
+       and for "last week".
+FR-18  The system shall provide analytics dashboards: platform-wide
+       (admin) and per-owner (renter), covering metrics such as average
+       price by range, occupancy by bedroom count, condition-vs-price
+       correlation, top-demanded features, property views over time,
+       and inquiries over time.
+FR-19  The system shall expose a geocoding endpoint to convert an
+       address into map coordinates for property location picking.
+FR-20  The system shall allow unauthenticated users to browse a curated,
+       public subset of live property listings.
+
+3.2 NON-FUNCTIONAL REQUIREMENTS
+--------------------------------------------------------------------------------
+NFR-1  Security — All state-changing endpoints (except registration,
+       login, and the public browse/property endpoint) shall require a
+       valid JWT bearer token. Admin-only endpoints shall additionally
+       require the ADMIN role. Passwords shall be hashed with BCrypt
+       (strength factor 12) and never stored or logged in plain text.
+NFR-2  Availability of documentation — Interactive API documentation
+       (Swagger/OpenAPI) shall be available in the development
+       environment only, and shall be structurally disabled (not merely
+       hidden) in test/production.
+NFR-3  Data integrity — All schema changes shall be applied through
+       versioned, forward-only Flyway migrations; Hibernate shall never
+       be permitted to auto-generate or alter schema (`ddl-auto:
+       validate` in every profile).
+NFR-4  Time-zone correctness — All timestamps shall be persisted in UTC
+       regardless of deployment region, and shall be rendered to the
+       caller's local time zone on response when an `X-Timezone` header
+       is supplied.
+NFR-5  Performance — List endpoints (properties, users, audit logs)
+       shall be paginated to avoid unbounded response sizes.
+NFR-6  Abuse prevention — Authentication endpoints shall be rate-limited
+       per IP address (20 requests/minute) to mitigate credential-
+       stuffing and brute-force attacks.
+NFR-7  Portability — The application shall run identically across
+       local development (Docker Compose PostgreSQL), automated test
+       (Testcontainers-provisioned PostgreSQL), and production (AWS
+       Secrets-Manager-backed PostgreSQL) environments, differentiated
+       purely by Spring profile.
+NFR-8  Usability — The frontend shall present a role-aware navigation
+       shell so that each of Admin, Renter, and Tenant sees only
+       relevant menu items and routes, with route-level guards
+       preventing access to out-of-role pages even via direct URL entry.
+NFR-9  Maintainability — The codebase shall separate concerns into
+       controller, service, repository, DTO, and entity layers on the
+       backend, and page/component/api/context layers on the frontend.
+
+3.3 FEASIBILITY STUDY
+--------------------------------------------------------------------------------
+3.3.1 Technical Feasibility
+The technologies selected — Spring Boot, PostgreSQL, React, and
+supporting libraries — are mature, well-documented, open-source
+technologies with strong community support, extensive tooling, and no
+licensing cost. The development team (student developer) has access to
+free-tier equivalents of every required piece of infrastructure
+(local PostgreSQL via Docker, free-tier AWS services for production
+secrets management). The project is therefore judged technically
+feasible without specialized hardware.
+
+3.3.2 Economic Feasibility
+All core frameworks and libraries used (Spring Boot, React, PostgreSQL,
+Flyway, Leaflet, Recharts, JJWT) are free and open-source. The only
+potential recurring cost in a production deployment is cloud hosting
+and AWS Secrets Manager usage, both of which have low-cost or free-tier
+options suitable for a small-to-medium deployment. The system is
+therefore economically feasible for an academic or early-stage
+production deployment.
+
+3.3.3 Operational Feasibility
+The system is designed to be operated by non-technical end users
+(renters and tenants) through a conventional web browser, with no
+special training required. Administrative users are given a dedicated
+dashboard for account and audit management. The three-role model maps
+directly onto real-world actors (platform operator, property owner,
+prospective tenant), making the system operationally intuitive.
+
+3.3.4 Schedule Feasibility
+The project was developed iteratively, as evidenced by 36 incremental
+database migrations reflecting successive feature additions (from a
+minimal schema in V1 to a fully featured schema by V36). This iterative
+approach allowed functionality to be delivered and validated in stages
+rather than as a single, high-risk release, and is compatible with a
+typical academic project timeline of one semester.
+
+3.4 SOFTWARE REQUIREMENT SPECIFICATION (SUMMARY)
+--------------------------------------------------------------------------------
+  - Operating System (dev): Windows / Linux / macOS (cross-platform via
+    JVM and Node.js).
+  - Backend runtime: Java Development Kit (JDK) 25.
+  - Frontend runtime: Node.js (compatible with Vite 6 / React 19).
+  - Database: PostgreSQL 17 (via Docker Compose locally).
+  - Containerization: Docker Desktop / Docker Engine.
+  - Version control: Git.
+  - IDE: IntelliJ IDEA (backend), VS Code (frontend) — as evidenced by
+    the committed `.idea` project metadata.
+
+3.5 HARDWARE REQUIREMENTS (MINIMUM, FOR DEVELOPMENT)
+--------------------------------------------------------------------------------
+  - Processor: Dual-core 2 GHz or better.
+  - RAM: 8 GB minimum (16 GB recommended, to comfortably run the JVM,
+    Node dev server, PostgreSQL container, and IDE simultaneously).
+  - Disk: 5 GB free space for dependencies, container images, and build
+    artifacts.
+  - Network: Internet connection for dependency resolution and, in
+    production, for geocoding and AWS Secrets Manager calls.
+
+3.6 DEVELOPMENT METHODOLOGY (SDLC MODEL)
+--------------------------------------------------------------------------------
+The project followed an Incremental / Iterative development model
+rather than a strict Waterfall approach. Evidence for this is the
+migration history itself: the schema began with a minimal `houses`
+table (V1–V2), was renamed and generalized to `properties` (V3), and
+then incrementally grew tenant profiles, photos, safety badges, cost
+fields, roommate preferences, verification badges, guarantor documents,
+coordinates, inquiries, saved properties, amenities, power outages,
+well-known places, and payments (V4–V36). Each migration corresponds to
+a discrete, independently testable feature increment, which is
+characteristic of incremental development combined with continuous,
+automated regression testing (via Testcontainers-backed integration
+tests) after every change.
+
+This methodology was chosen because the requirements — particularly the
+weighting and shape of the match-scoring algorithm and the exact set of
+property amenities worth tracking — were expected to evolve as the
+domain was better understood, making a rigid, big-design-up-front
+Waterfall approach unsuitable.
+
+
+
+
+================================================================================
+CHAPTER 4: SYSTEM DESIGN
+================================================================================
+
+4.1 SYSTEM ARCHITECTURE
+--------------------------------------------------------------------------------
+The system follows a classic three-tier, client-server architecture,
+cleanly separated into a presentation tier, an application/business
+tier, and a data tier.
+
+    +-------------------------------------------------------------+
+    |                    PRESENTATION TIER                        |
+    |   React 19 Single-Page Application (Vite 6 dev server /     |
+    |   static build)                                              |
+    |   - Pages (role-specific views)                              |
+    |   - Reusable components (maps, charts, forms, modals)        |
+    |   - AuthContext (session/token state)                        |
+    |   - Axios API client (JWT bearer + X-Timezone header,        |
+    |     single-flight refresh-token interceptor)                 |
+    +----------------------------|----------------------------------+
+                                 | HTTPS / JSON (REST, /api/v1/**)
+                                 v
+    +-------------------------------------------------------------+
+    |                 APPLICATION / BUSINESS TIER                  |
+    |   Spring Boot 4.1 REST API (port 8080)                       |
+    |   - Security filter chain: RateLimitFilter ->                |
+    |     JwtAuthenticationFilter -> method-level @PreAuthorize     |
+    |   - Controllers (auth, property, tenant, match, roommate,    |
+    |     inquiry, safety review, power outage, guarantor doc,     |
+    |     admin user, audit log, dashboard, analytics, geocode)     |
+    |   - Services (business logic, incl. MatchScoringEngine,      |
+    |     RoommateMatchingService, SecurityScoreCalculator)         |
+    |   - Repositories (Spring Data JPA)                            |
+    |   - AOP-based Audit Logging Aspect                            |
+    +----------------------------|----------------------------------+
+                                 | JDBC (Hibernate / JPA)
+                                 v
+    +-------------------------------------------------------------+
+    |                        DATA TIER                             |
+    |   PostgreSQL 17                                              |
+    |   - Schema owned and versioned entirely by Flyway            |
+    |     (36 migrations)                                          |
+    |   - Local file storage for uploaded property photos          |
+    |     (backend/uploads/properties)                             |
+    +---------------------------------------------------------------+
+
+External integrations:
+  - AWS Secrets Manager + STS — supplies database credentials and the
+    JWT signing secret in the production profile only.
+  - Geocoding service (via GeocodingController) — resolves free-text
+    addresses to latitude/longitude for the map picker.
+
+4.2 ACTORS AND USE CASES
+--------------------------------------------------------------------------------
+Four actors interact with the system:
+
+  1. GUEST (unauthenticated visitor)
+     - Register a new account.
+     - Log in.
+     - Request a password reset.
+     - Browse the public listing page (`/browse`).
+
+  2. TENANT
+     - Manage own profile and lifestyle/personality preferences.
+     - Search/filter properties; view computed match scores.
+     - View property detail, including safety reviews and outage
+       history.
+     - Save/unsave properties.
+     - Submit inquiries; view sent inquiries and responses.
+     - View roommate matches and a dedicated match dashboard.
+     - Upload/delete guarantor documents.
+     - Submit safety reviews.
+     - View own analytics (renter-analytics is symmetric for tenants'
+       own dashboard/insights where applicable).
+
+  3. RENTER (property owner)
+     - Create, edit, publish ("go live"), and delete properties.
+     - Upload/delete categorized property photos.
+     - Manage received inquiries (respond, change status).
+     - Log and resolve power outages for owned properties.
+     - View renter-specific analytics (views over time, inquiries over
+       time, inquiries by property, overview KPIs).
+
+  4. ADMIN
+     - Manage all user accounts: list (paginated), activate/deactivate,
+       update identity/renter verification status, delete.
+     - View platform-wide and per-user audit logs (all-time, today,
+       last week).
+     - View platform-wide property/tenant analytics.
+     - Access the full property table across all owners.
+     - Access tenant-profile administration.
+
+A simplified use-case relationship: GUEST can escalate to TENANT or
+RENTER upon registration (role chosen at sign-up); ADMIN is a
+privileged role assigned at the data level (seeded by the dev profile,
+managed thereafter through the admin console).
+
+4.3 DATA FLOW DESCRIPTION
+--------------------------------------------------------------------------------
+Level 0 (Context) Data Flow:
+
+    [Tenant/Renter/Admin Browser] <--> [Housing Management REST API] <--> [PostgreSQL DB]
+                                              |
+                                              v
+                                    [AWS Secrets Manager] (prod only)
+
+Level 1 (major subsystems), described textually:
+
+  1. Authentication subsystem: receives credentials, validates against
+     the `users` table (BCrypt comparison), issues JWT access + refresh
+     tokens (persisted in `refresh_tokens`), and validates
+     `email_verification_tokens` / `password_reset_tokens` on the
+     relevant flows.
+
+  2. Property subsystem: receives property CRUD requests from
+     authenticated renters, persists to `properties` (plus associated
+     `property_photos`, `property_room_types`, `property_court_types`,
+     `property_bus_routes` collection tables), and serves search/detail
+     requests to tenants and the public browse endpoint.
+
+  3. Matching subsystem: on request, reads a tenant's `tenant_profiles`
+     row and a candidate `properties` row (plus the property's average
+     `safety_reviews` rating), and computes a score via
+     `MatchScoringEngine` without persisting the result (computed
+     on-demand, not cached).
+
+  4. Roommate subsystem: reads the requesting tenant's `tenant_profiles`
+     row and compares it against other tenants who are `seeking_roommate
+     = true`, returning ranked matches.
+
+  5. Inquiry subsystem: persists tenant-submitted inquiries against a
+     property/owner pair in `inquiries`, and updates `InquiryStatus` as
+     the owner responds.
+
+  6. Operational subsystem: persists `safety_reviews`, `power_outages`,
+     and `well_known_places`, all foreign-keyed to `properties`.
+
+  7. Audit subsystem: an AOP aspect intercepts controller invocations
+     (primarily state-changing and admin actions) and writes structured
+     audit records, later queried via `AuditLogController`.
+
+4.4 ENTITY-RELATIONSHIP DESIGN
+--------------------------------------------------------------------------------
+Core entities and their relationships (all entities inherit a common
+`BaseEntity` providing `id`, `createdAt`, and `updatedAt` audit columns):
+
+  USERS (1) -------- (0..1) TENANT_PROFILES
+     |                          (one-to-one; a user with role TENANT may
+     |                           own exactly one tenant profile)
+     |
+     |-- (1) -------- (0..*) PROPERTIES               [owner_id FK]
+     |-- (1) -------- (0..*) REFRESH_TOKENS
+     |-- (1) -------- (0..*) EMAIL_VERIFICATION_TOKENS
+     |-- (1) -------- (0..*) PASSWORD_RESET_TOKENS
+     |-- (1) -------- (0..*) INQUIRIES (as sender / tenant)
+     |-- (1) -------- (0..*) SAVED_PROPERTIES
+
+  PROPERTIES (1) --- (0..*) PROPERTY_PHOTOS
+  PROPERTIES (1) --- (0..*) SAFETY_REVIEWS
+  PROPERTIES (1) --- (0..*) POWER_OUTAGES
+  PROPERTIES (1) --- (0..*) WELL_KNOWN_PLACES  (association / proximity)
+  PROPERTIES (1) --- (0..*) INQUIRIES
+  PROPERTIES (1) --- (0..*) SAVED_PROPERTIES
+  PROPERTIES (1) --- (0..*) PROPERTY_VIEW_EVENTS  (analytics)
+  PROPERTIES (1) --- (0..*) PAYMENTS (indirectly, via tenancy)
+  PROPERTIES (*) --- (*) ROOM_TYPES / COURT_TYPES / BUS_ROUTES
+                          (element collections — value tables)
+
+  TENANT_PROFILES (1) --- (0..*) GUARANTOR_DOCUMENTS
+
+The `Property` entity is intentionally the richest entity in the system,
+carrying over ninety attributes grouped into logical bands: identity and
+pricing; physical structure; condition and renovation; location ratings
+and distances; community/social environment; security and access
+control; cost breakdown (maintenance, HOA, utilities, deposit);
+geo-coordinates; shared-accommodation fields (max roommates, rent per
+room, available rooms, furnished status, room types); and eight further
+amenity bands (building, community/location, utilities, ATM/banking,
+outdoor/recreation, transportation, safety, pets, parking detail). This
+breadth is what allows the match-scoring engine (Chapter 7) to compute a
+meaningful, multi-factor compatibility score rather than a superficial
+price/location filter.
+
+The `TenantProfile` entity mirrors this on the demand side: budget and
+bedroom range; preferred location/community/social environment;
+maximum acceptable distances to healthcare/education/roads; a full
+roommate-preference set (cleanliness, sleep schedule, smoking, pets,
+preferred roommate gender/age range, dietary and drinking preference,
+work schedule, guest policy, house social vibe, room arrangement,
+roommates needed); five personality-trait scores; and three
+verification flags (identity, income, past-landlord reference).
+
+4.5 MODULE DECOMPOSITION
+--------------------------------------------------------------------------------
+The backend is decomposed into the following top-level packages, each
+with a single, clear responsibility:
+
+  - controller     — REST endpoints; request/response mapping only, no
+                      business logic.
+  - service        — Business logic, including the scoring engines.
+  - repository     — Spring Data JPA repositories (data access only).
+  - entity         — JPA-mapped persistent domain objects.
+  - dto.request /
+    dto.response   — Data-transfer objects, decoupling the wire format
+                      from the persistence model.
+  - enums          — Over 35 domain enumerations giving type-safety to
+                      categorical fields (see Appendix C).
+  - security       — JWT filter, entry point, access-denied handler,
+                      rate-limit filter.
+  - config         — Spring configuration (security, CORS, etc.).
+  - validation     — Custom bean-validation constraints.
+  - exception       — Centralized exception handling.
+  - audit          — AOP aspect + controller for the audit-log
+                      subsystem (a self-contained module, separate from
+                      the general `controller` package to reflect its
+                      cross-cutting nature).
+  - analytics      — Property- and renter-facing analytics controllers.
+  - dashboard      — Summary dashboard endpoint and response DTOs.
+
+The frontend mirrors this separation:
+
+  - pages          — One component per route/screen (25 pages).
+  - components     — Reusable, presentation-focused building blocks
+                      (24 components: maps, charts, modals, forms,
+                      navigation, etc.).
+  - api            — Axios-based API-call modules; pages never call
+                      Axios directly.
+  - contexts       — Cross-cutting React context providers (auth
+                      session, image lightbox).
+  - hooks          — Reusable custom React hooks.
+  - constants       — Shared constant values (enum labels, option
+                      lists) mirroring backend enums.
+  - utils          — Pure helper functions.
+  - styles         — CSS.
+
+4.6 UI/UX DESIGN PRINCIPLES
+--------------------------------------------------------------------------------
+  - Role-aware shell: the top-level `App` component computes a
+    role-appropriate "home" page (`RoleHome`) and renders a
+    `Navbar`/`Sidebar` shell only for authenticated, non-chromeless
+    routes; the public browse page and all auth pages render
+    chrome-free for a focused, distraction-free experience.
+  - Route guards: every protected route is wrapped in a
+    `ProtectedRoute` component that checks authentication and,
+    optionally, an explicit list of allowed roles (`allow={[...]}`) or
+    an `requireAdmin` flag — preventing out-of-role access even via
+    direct URL navigation, not just hidden menu items.
+  - Progressive disclosure: complex property-creation forms are broken
+    into a guided, multi-step "Go Live" wizard rather than one long
+    form.
+  - Consistent feedback: shared `Toast`, `ConfirmDialog`, and
+    `SkeletonRows` components standardize success/error feedback,
+    destructive-action confirmation, and loading states across pages.
+  - Map-first discovery: `AddressMapPicker` and the property search
+    page use Leaflet to let tenants reason about location visually,
+    not just via text filters.
+
+
+
+
+================================================================================
+CHAPTER 5: TECHNOLOGY STACK
+================================================================================
+
+This chapter explains not just what technologies were used, but why
+each was chosen over the alternatives available at design time.
+
+5.1 BACKEND TECHNOLOGIES
+--------------------------------------------------------------------------------
+Java 25 / Spring Boot 4.1
+  Spring Boot was selected as the backend framework because it provides
+  a mature, convention-over-configuration foundation for building REST
+  APIs, with first-class support for security, data access, validation,
+  and observability out of the box. Java 25 (a recent LTS-track release)
+  was chosen for its modern language features and long-term tooling
+  support. Spring Boot's starter-based dependency model (web, security,
+  data-jpa, validation, actuator, mail, aspectj) keeps the dependency
+  surface declarative and consistent.
+
+Spring Security + JJWT (JSON Web Token library, v0.13.0)
+  Spring Security provides the filter-chain infrastructure
+  (authentication entry points, access-denied handling, method-level
+  `@PreAuthorize`) on top of which a custom, stateless JWT scheme is
+  layered using the JJWT library for token issuance and verification.
+  A stateless, token-based scheme was chosen over server-side sessions
+  because it scales horizontally without sticky sessions or a shared
+  session store, and maps naturally onto a decoupled SPA frontend.
+
+Spring Data JPA + Hibernate
+  Chosen for its mature object-relational mapping capabilities,
+  reducing boilerplate SQL while still allowing custom queries where
+  needed (e.g., for analytics aggregation and audit-log filtering).
+
+PostgreSQL 17
+  Selected as the relational database for its strong standards
+  compliance, rich data-type support (numeric precision for currency
+  fields, native support for the geographic coordinate fields used by
+  the map features), and its zero licensing cost. Its maturity and wide
+  cloud-hosting support (including AWS RDS) also make the "dev-to-prod"
+  path low-friction.
+
+Flyway (via `spring-boot-starter-flyway`)
+  Chosen to make schema evolution explicit, versioned, and reviewable
+  as ordinary source-controlled SQL files, rather than relying on
+  Hibernate's `ddl-auto` to infer schema changes implicitly. This
+  materially improves auditability: the 36 migration files in this
+  project form a readable history of every structural change made to
+  the data model over the project's lifetime (see Appendix B).
+
+Springdoc OpenAPI / Swagger UI
+  Provides automatically generated, interactive API documentation
+  during development, improving developer productivity when the
+  frontend and backend are iterated on together. It is deliberately
+  disabled outside the dev profile (see Chapter 8) since exposing a
+  live API explorer in production is a common source of information
+  disclosure.
+
+AWS SDK (Secrets Manager + STS)
+  Used exclusively in the production profile to fetch database
+  credentials and the JWT signing secret at startup, rather than
+  embedding secrets in configuration files or environment variables
+  checked into source control. STS support enables role-based
+  credentials (e.g., IAM Roles for Service Accounts on EKS), avoiding
+  long-lived static AWS access keys.
+
+Lombok
+  Used to eliminate repetitive boilerplate (getters, setters,
+  constructors, builders) on entity and DTO classes, improving code
+  readability without sacrificing type safety.
+
+Testcontainers
+  Used to run the automated test suite against a real, ephemeral
+  PostgreSQL instance (rather than an in-memory substitute such as
+  H2), ensuring that Flyway migrations, PostgreSQL-specific SQL, and
+  Hibernate's real dialect behaviour are all exercised faithfully in
+  CI and locally.
+
+Maven (with Maven Wrapper)
+  Chosen as the build tool for its ubiquity in the Java ecosystem and
+  its declarative dependency-management model. The Maven Wrapper
+  (`mvnw` / `mvnw.cmd`) is committed so that contributors do not need a
+  pre-installed, version-matched Maven binary.
+
+5.2 FRONTEND TECHNOLOGIES
+--------------------------------------------------------------------------------
+React 19
+  Chosen for its component-based architecture, large ecosystem, and
+  strong fit for building a complex, stateful, role-aware single-page
+  application with many distinct screens (25 pages in this project).
+
+Vite 6
+  Chosen over older bundlers (e.g., Create React App / Webpack) for its
+  fast development-server start-up and hot-module-reload performance,
+  and its simpler, modern build configuration.
+
+React Router DOM 7
+  Provides client-side routing, including the nested, role-guarded
+  route structure described in Chapter 4 (`ProtectedRoute` with
+  per-route `allow` lists).
+
+Axios
+  Chosen over the native `fetch` API for its interceptor support, which
+  is used to (a) automatically attach the `Authorization: Bearer <token>`
+  and `X-Timezone` headers to every request, and (b) implement a
+  single-flight refresh-token retry on a 401 response, transparently
+  refreshing the session without disrupting the user's current action.
+
+Leaflet / React-Leaflet
+  An open-source mapping library chosen for interactive property
+  location display and picking (`AddressMapPicker`) and map-based
+  search results, without the licensing cost or API-key friction of
+  some commercial mapping SDKs.
+
+Recharts
+  A declarative, React-native charting library used to build the
+  analytics dashboards (admin and renter-facing), rendering time-series
+  and categorical charts (views over time, inquiries over time, price
+  distributions, feature demand).
+
+5.3 DEVELOPMENT AND OPERATIONS TOOLING
+--------------------------------------------------------------------------------
+  - Docker Compose — provisions a local PostgreSQL 17 instance
+    (`housing_db`) with a single command, ensuring every developer runs
+    an identical database version locally.
+  - Git — distributed version control for the full-stack monorepo
+    (backend + frontend in one repository).
+  - IntelliJ IDEA — primary backend IDE (project metadata committed
+    under `backend/.idea`).
+  - Actuator (`spring-boot-starter-actuator`) — exposes `/actuator/health`
+    and `/actuator/info` as public, unauthenticated endpoints for basic
+    liveness/readiness monitoring.
+
+5.4 SUMMARY TABLE OF KEY DEPENDENCY VERSIONS
+--------------------------------------------------------------------------------
+  Component                         Version
+  ---------------------------------  --------------------
+  Java                                25
+  Spring Boot                         4.1.0
+  Springdoc OpenAPI                   3.0.3
+  JJWT (jjwt-api/impl/jackson)        0.13.0
+  AWS SDK BOM                         2.46.7
+  Testcontainers BOM                  2.0.5
+  Lombok                              1.18.46
+  PostgreSQL Server                   17
+  React                               19.0.0
+  React DOM                           19.0.0
+  React Router DOM                    7.1.0
+  Vite                                6.3.0
+  Axios                               1.8.0
+  Leaflet                             1.9.4
+  React-Leaflet                       5.0.0
+  Recharts                            3.9.1
+
+
+
+
+================================================================================
+CHAPTER 6: DATABASE DESIGN
+================================================================================
+
+6.1 DESIGN PRINCIPLES
+--------------------------------------------------------------------------------
+The schema follows Third Normal Form (3NF) as its baseline, with
+element-collection "value tables" (e.g., `property_room_types`,
+`property_court_types`, `property_bus_routes`) used for genuinely
+multi-valued attributes rather than denormalizing them into comma-
+separated columns. Every primary entity extends a shared `BaseEntity`,
+which provides:
+
+  - `id`        — surrogate primary key.
+  - `createdAt` — creation timestamp (UTC).
+  - `updatedAt` — last-modified timestamp (UTC), maintained
+                  automatically on update.
+
+Foreign keys enforce referential integrity between users, properties,
+tenant profiles, and every dependent child table (photos, reviews,
+outages, inquiries, saved properties, guarantor documents).
+
+6.2 CORE TABLES
+--------------------------------------------------------------------------------
+USERS
+  Stores every account regardless of role. Key columns: first_name,
+  last_name, email, phone, address, gender, password (BCrypt hash),
+  role (ADMIN / RENTER / TENANT), email_verified, failed_login_score
+  (decimal, supports partial-credit lockout logic rather than a blunt
+  integer counter), locked_until, id_proof_type, id_proof_url,
+  renter_verification_status, agreed_to_terms_at.
+
+PROPERTIES
+  The central listing entity. Groups of columns include:
+    - Identity/pricing: title, address, city, state, zip_code, phone,
+      price, bedrooms, bathrooms, area_sqft, status.
+    - Structure/condition: floors, year_built, condition_status,
+      integrity_score, under_renovation, renovation_stage.
+    - Location quality: location_rating, distance_to_healthcare,
+      distance_to_education, distance_to_major_roads,
+      fire_department_response_time, community_environment,
+      social_environment.
+    - Security/access: has_security_guard, has_gated_entry, has_cctv,
+      has_biometric_access, has_intercom, female_only_floors,
+      visitor_logging_policy.
+    - Cost breakdown: maintenance_fee, hoa_fee, estimated_utilities,
+      security_deposit.
+    - Geolocation: latitude, longitude.
+    - Ownership/sharing: owner_id (FK to users), max_roommates,
+      is_shared_property, rent_per_room, available_rooms,
+      furnished_status, view_count.
+    - Eight amenity bands (building, community/location, utilities,
+      ATM/banking, outdoor/recreation, transportation, safety, pets,
+      parking detail) — roughly 60 additional boolean/enum/text columns
+      capturing gym, elevator, parking type, water/electricity/UPS/
+      inverter/gas/internet/AC/heater/geyser/washing-machine/fridge/
+      microwave/RO availability, nearest ATM/bank distance and type,
+      garden/balcony/terrace/pool/clubhouse/community-hall/play-area/
+      jogging-track/yoga-deck presence, distance to metro/highway/bus/
+      auto-stand/cab service, fire/earthquake safety, emergency exit,
+      first aid, nearby doctor/hospital/police distance, pet policy,
+      and parking sub-details.
+
+TENANT_PROFILES
+  One-to-one with USERS (unique `user_id` FK). Captures budget,
+  preferred bedroom range, pool preference, preferred location/
+  community/social environment, maximum acceptable distances,
+  roommate-seeking flag, cleanliness/sleep/smoking/pets/dietary/
+  drinking/work-schedule/guest-policy/house-vibe/room-arrangement
+  preferences, preferred roommate gender and age range, roommates
+  needed, five personality-trait scores (Big-Five model:
+  openness, conscientiousness, extraversion, agreeableness,
+  neuroticism), three verification flags (identity, income,
+  past-landlord reference), and move-in date.
+
+PROPERTY_PHOTOS
+  Categorized photo storage metadata (category, public ID, URL) linked
+  to a property, supporting the multi-category photo-upload UI.
+
+SAFETY_REVIEWS
+  Tenant-submitted safety ratings/comments per property, aggregated
+  into an average rating consumed by the match-scoring engine's
+  security category.
+
+GUARANTOR_DOCUMENTS
+  Verification documents uploaded by a tenant profile (e.g., ID proof,
+  income proof), each independently deletable with a confirmation step
+  in the UI.
+
+INQUIRIES
+  Represents a tenant's expression of interest in a property, with a
+  status (see `InquiryStatus` enum) and an optional owner response.
+
+SAVED_PROPERTIES
+  A simple join table between users and properties representing
+  bookmarking/favouriting.
+
+POWER_OUTAGES
+  Operational incident records per property, with a status (see
+  `OutageStatus`) distinguishing active from resolved outages.
+
+WELL_KNOWN_PLACES
+  Points of interest (categorized via `PlaceCategory`) that can be
+  associated with a property to give tenants context about the
+  surrounding neighbourhood, and searched/filtered by proximity.
+
+PAYMENTS
+  Payment records with type, method, and status (see `PaymentType`,
+  `PaymentMethod`, `PaymentStatus` enums), modelling the financial
+  side of a tenancy without integrating a live payment gateway.
+
+PROPERTY_VIEW_EVENTS
+  Analytics event log capturing each property view, powering the
+  renter-facing "views over time" chart and the admin/property
+  analytics endpoints.
+
+REFRESH_TOKENS / EMAIL_VERIFICATION_TOKENS / PASSWORD_RESET_TOKENS
+  Short-lived, single-purpose token tables supporting the
+  authentication subsystem (Chapter 8).
+
+6.3 SCHEMA EVOLUTION SUMMARY
+--------------------------------------------------------------------------------
+The schema was built incrementally across 36 Flyway migrations
+(V1–V36; full list and description in Appendix B). Notable evolutionary
+milestones include:
+
+  - V1–V3: Initial schema, originally modelling a simpler "houses"
+    concept, renamed and generalized to "properties" as the domain
+    model matured.
+  - V4–V9: Introduction of tenant profiles, property images, password
+    reset, phone numbers, and address fields.
+  - V10–V19: Gender field, property photo categorization, security
+    badges, safety reviews, cost fields, roommate preferences, tenant
+    verification badges, guarantor documents, and geo-coordinates.
+  - V20–V29: Optional distance fields, expanded roommate/personality
+    preferences, login-lockout tracking, role renaming (`USER` ->
+    `TENANT` for clarity), and renter verification/ownership/sharing
+    fields.
+  - V30–V36: Inquiries, saved properties, move-in date, amenities,
+    power outages, well-known places, and payments — i.e., the
+    operational and transactional layer added last, on top of an
+    already-stable core listing and identity model.
+
+This progression demonstrates a design that started with the minimum
+viable listing/authentication model and layered in matching,
+verification, and operational features once the core was proven.
+
+
+
+
+================================================================================
+CHAPTER 7: IMPLEMENTATION
+================================================================================
+
+7.1 AUTHENTICATION AND ACCOUNT MODULE
+--------------------------------------------------------------------------------
+Implemented primarily through `AuthController`, `ProfileController`,
+`UserController`, and the `security` package. Endpoints under
+`/api/v1/auth/**` are intentionally left public in `SecurityConfig` (see
+Chapter 8), since a user cannot authenticate without first reaching
+these endpoints.
+
+Registration (`POST /api/v1/auth/register`) creates a `User` row with a
+BCrypt-hashed password and the selected role, and issues an
+`EmailVerificationToken`. Login (`POST /api/v1/auth/login`) verifies
+credentials, resets the `failed_login_score` on success, and issues a
+JWT access token (15-minute validity) plus a refresh token (7-day
+validity, persisted in `refresh_tokens` and rotated on every use via
+`POST /api/v1/auth/refresh-token`). `POST /api/v1/auth/logout` revokes
+the current refresh token. Failed logins increment `failed_login_score`;
+once a threshold is crossed, `locked_until` is set, temporarily denying
+further login attempts regardless of password correctness — mitigating
+brute-force credential guessing without permanently locking an account
+out of an inadvertent typo streak.
+
+Password recovery uses a dedicated, single-use
+`PasswordResetToken` (`POST /api/v1/auth/forgot-password`, then
+`POST /api/v1/auth/reset-password`), decoupled from the login flow.
+
+Email verification currently logs the verification link server-side
+rather than dispatching a real email (see Chapter 11, Known
+Limitations) — the token-issuance and validation logic
+(`GET /api/v1/auth/verify-email`, `POST /api/v1/auth/resend-verification`)
+is fully implemented and ready to be wired to a real mail transport.
+
+`ProfileController` (`/api/v1/profile`) lets any authenticated user
+fetch and update their own profile and change their password.
+`UserController` (`/api/v1/users/me`) exposes the current session's
+user summary, used by the frontend `AuthContext` to populate role
+flags (`isAdmin`, `isRenter`, `isTenant`) on load.
+
+7.2 PROPERTY MANAGEMENT MODULE
+--------------------------------------------------------------------------------
+Implemented in `PropertyController` (`/api/v1/properties`) and its
+backing service/repository layer. A RENTER can create a property
+(`POST`), edit it (`PUT /{id}`), change its publication status
+(`PATCH /{id}/status`), delete it (`DELETE /{id}`), and publish it
+through a dedicated `POST /{id}/go-live` endpoint that transitions the
+property from a draft state into a publicly searchable state — modelled
+on the frontend's `GoLiveWizard` component, which walks the owner
+through completing every required field band (pricing, physical
+attributes, safety, amenities, photos) before allowing the transition.
+
+Photo management is a first-class sub-resource: `GET /{id}/photos`,
+`POST /{id}/photos`, and `DELETE /{id}/photos/{photoId}` allow multiple,
+independently categorized photos per property (see
+`CategoryPhotoSection` and `CameraCapture` on the frontend, the latter
+allowing direct webcam capture during listing creation).
+
+Search (`GET /{id}` for detail, `GET /search`, `GET` for the owner's own
+listing table via `GET /mine`, and `GET /public` for the
+unauthenticated browse page) supports filtering across the property's
+rich attribute set. `PropertySearchPage` on the frontend combines this
+with `AmenityFilters`, `SearchableSelect`, and a Leaflet map view so
+tenants can filter and visually browse simultaneously.
+
+Every property detail view increments `view_count` and records a
+`PropertyViewEvent`, feeding the renter-analytics "views over time"
+chart described in section 7.9.
+
+7.3 TENANT PROFILE AND PERSONALITY MODULE
+--------------------------------------------------------------------------------
+`TenantProfileController` (`/api/v1/tenants`) exposes `GET /me` and
+`PUT /me` for a tenant to view/update their own profile, plus
+admin-oriented `GET` (list), `PUT /{id}`, `PATCH /{id}/verification`,
+and `DELETE /{id}` endpoints used by `TenantProfilesAdminPage`.
+
+The frontend `PersonalityTestPage` walks the tenant through a
+structured questionnaire whose results are mapped onto the five
+`personality_*` integer columns on `TenantProfile` (Openness,
+Conscientiousness, Extraversion, Agreeableness, Neuroticism — the
+"Big Five" psychological trait model, chosen because it is a
+well-established, compact framework for characterizing personality
+with a small number of interpretable, comparable numeric scores,
+making it directly usable as an input to the roommate-compatibility
+scoring function in section 7.5).
+
+Verification flags (`identity_verified`, `income_verified`,
+`past_landlord_reference_verified`) are set administratively (via
+`PATCH /{id}/verification`) after review of documents uploaded through
+the Guarantor Document module (section 7.6), giving other users a
+trust signal without exposing the underlying documents themselves.
+
+7.4 PROPERTY MATCH-SCORING MODULE
+--------------------------------------------------------------------------------
+This is the analytical core of the tenant-facing experience,
+implemented as a pure, stateless utility class,
+`MatchScoringEngine`, invoked by `MatchingService` and exposed via
+`MatchController` (`GET /api/v1/match/tenant/{tenantId}`).
+
+The engine computes an additive score out of 100, split across seven
+weighted categories:
+
+  Category        Max Points   What it measures
+  --------------   ----------   --------------------------------------
+  Budget            20          How the property's price compares to
+                                 the tenant's budget. A price at or
+                                 below budget scores full marks; a
+                                 price above budget is linearly
+                                 penalized, reaching zero once the
+                                 overage reaches 50% of the budget.
+  Location          17          How closely the property's
+                                 `LocationRating` (BAD/GOOD/EXCELLENT)
+                                 matches the tenant's preferred rating,
+                                 penalized 10 points per ordinal step
+                                 of difference.
+  Condition         13          A blend (50/50) of the property's
+                                 categorical `ConditionStatus`
+                                 (EXCELLENT/GOOD/BAD, mapped to a 1.0/
+                                 0.6/0.2 factor) and its numeric
+                                 `integrity_score` (0–100), so that
+                                 both a subjective label and an
+                                 objective structural score contribute.
+  Accessibility     13          Split evenly across three sub-scores
+                                 (5 points each, capped): distance to
+                                 healthcare, education, and major
+                                 roads, each compared against the
+                                 tenant's respective maximum acceptable
+                                 distance, degrading linearly beyond
+                                 that threshold and defaulting to a
+                                 neutral half-score when the property's
+                                 distance value is not recorded.
+  Environment        9          Split into a community-environment
+                                 sub-score (5 pts, all-or-nothing exact
+                                 match against tenant preference) and a
+                                 social-environment sub-score (5 pts,
+                                 penalized 2.5 points per ordinal step
+                                 of difference across
+                                 UNFRIENDLY/NEUTRAL/FRIENDLY).
+  Amenities         13          Split into a pool sub-score (5 pts,
+                                 full credit if the tenant does not
+                                 care about a pool, or if the property
+                                 has one) and a bedrooms sub-score
+                                 (10 pts, full credit inside the
+                                 tenant's preferred bedroom range,
+                                 penalized 3 points per bedroom of
+                                 shortfall outside that range).
+  Security          15          Derived from a separate
+                                 `SecurityScoreCalculator` (which
+                                 considers the property's own security
+                                 infrastructure flags — CCTV, gated
+                                 entry, guard, biometric access,
+                                 intercom, visitor logging — together
+                                 with the average tenant-submitted
+                                 `SafetyReview` rating for that
+                                 property) and rescaled from a 0–100
+                                 raw score into the category's 0–15
+                                 range.
+
+  Every category is individually clamped to [0, category max] before
+  summation, and the final total is clamped to [0, 100], so a poor
+  score in one category can never push the overall score negative or
+  let an exceptionally good category compensate beyond the intended
+  cap.
+
+  Design rationale: weights were deliberately rebalanced (from an
+  earlier six-category 25/20/15/15/10/15 split) when the Security
+  category was introduced, by scaling every original weight down
+  proportionally rather than simply appending 15 new points on top of
+  100 — preserving the relative importance of the original factors
+  while giving security genuine, non-trivial influence (15%) on the
+  final score, reflecting its importance to real-world tenants,
+  especially for female-only or shared-accommodation scenarios.
+
+The frontend visualizes this breakdown (not just the total) in
+`TenantMatchDashboard` and on individual property detail pages, using
+`ChartPanel`, so a tenant can see exactly which category dragged a
+property's score down — for example, a property that is perfect on
+budget and amenities but scores poorly on security because it lacks
+CCTV and gated entry, rather than presenting an opaque single number.
+
+7.5 ROOMMATE-MATCHING MODULE
+--------------------------------------------------------------------------------
+Implemented via `RoommateController` (`GET /api/v1/roommates/tenant/{tenantId}`)
+and `RoommateMatchingService`, this module runs independently of the
+property-matching engine but draws on the same `TenantProfile` entity.
+It compares the requesting tenant against every other tenant with
+`seeking_roommate = true`, scoring compatibility across:
+
+  - Lifestyle compatibility: cleanliness level, sleep schedule, work
+    schedule, smoking/drinking/dietary/pets preference, guest policy,
+    and preferred house social vibe — categorical fields compared for
+    exact or near match.
+  - Demographic/preference fit: preferred roommate gender and
+    preferred roommate age range, checked bidirectionally (i.e., each
+    party's stated preference must be satisfied by the other's actual
+    attributes) so that a match is only surfaced when compatible in
+    both directions.
+  - Personality compatibility: the five Big-Five trait scores captured
+    via the personality test, compared numerically to favour
+    candidates whose traits are complementary or similarly compatible
+    rather than requiring an exact match.
+
+Results are ranked and surfaced through `RoommateMatchesPage`, and
+summarized alongside property matches in `TenantMatchDashboard` so a
+tenant evaluating a shared property can simultaneously see which
+prospective co-tenants would also be a good fit for that property.
+
+7.6 INQUIRY AND SAVED-PROPERTY MODULES
+--------------------------------------------------------------------------------
+`InquiryController` (`/api/v1/inquiries`) allows a tenant to submit an
+inquiry (`POST`) against a property, view sent inquiries (`GET /sent`),
+and allows the owning renter to view received inquiries
+(`GET /received`), update status (`PATCH /{id}/status`, using the
+`InquiryStatus` enum), and respond with a message
+(`POST /{id}/respond`). This gives both parties a persistent,
+auditable communication record tied to a specific property, rather
+than relying on external email or phone contact with no platform
+visibility.
+
+`SavedPropertyController` (`/api/v1/saved-properties`) implements a
+simple bookmarking feature (`GET` list, `POST` to save, `DELETE
+/{propertyId}` to unsave), letting tenants build a shortlist across
+multiple browsing sessions.
+
+7.7 SAFETY, OPERATIONAL, AND GUARANTOR MODULES
+--------------------------------------------------------------------------------
+`SafetyReviewController` (`/api/v1/properties/{propertyId}/safety-reviews`)
+allows any tenant to submit a review (`POST`), list existing reviews
+(`GET`), and allows removal (`DELETE /{reviewId}`) by the review's
+author or an admin. The aggregate rating computed from this data feeds
+directly into the Security category of the match-scoring engine
+(section 7.4), tying crowd-sourced, real-world feedback back into the
+platform's own recommendation logic.
+
+`PowerOutageController` (`/api/v1/properties/{propertyId}/outages`)
+allows a renter to log an outage (`POST`) and mark it resolved
+(`PATCH /{outageId}/resolve`), and allows any authenticated user to
+view a property's active outages (`GET /active`) or full outage history
+(`GET`) — implemented on the frontend via `PowerOutageManager`,
+surfacing operational reliability data that static listings never
+provide.
+
+`GuarantorDocumentController` (`/api/v1/tenants/{tenantId}/guarantor-documents`)
+supports listing (`GET`), uploading (`POST`), and deleting (`DELETE
+/{documentId}`) verification documents, with the frontend's
+`GuarantorDocumentUploader` requiring an explicit confirmation dialog
+before deletion to avoid accidental loss of an uploaded document (a
+deliberate UX safeguard added later in the project's development
+history, visible in the commit log as "Add guarantor document delete
+confirmation").
+
+`WellKnownPlaceController` (`/api/v1/places`) supports listing,
+text search (`GET /search`), proximity search (`GET /nearby`), and
+full CRUD for points of interest, surfaced through
+`WellKnownPlaceSelector` when a renter is describing a property's
+surroundings.
+
+`GeocodingController` (`/api/v1/geocode`) resolves a free-text address
+into coordinates, powering `AddressMapPicker` so a renter does not need
+to manually locate their property on the map.
+
+7.8 PAYMENTS MODULE
+--------------------------------------------------------------------------------
+The `Payment` entity and its supporting enums (`PaymentType`,
+`PaymentMethod`, `PaymentStatus`) model the financial dimension of a
+tenancy — for example, recording that a security deposit or a monthly
+rent instalment was paid, by what method, and its current status. In
+the current implementation this is a structured data model and API
+surface rather than a live, gateway-integrated payment flow (see
+Chapter 11); it is designed so that a real payment gateway (e.g., for
+card or UPI payments) can be integrated behind the existing `Payment`
+entity without a schema change.
+
+7.9 ANALYTICS AND DASHBOARD MODULE
+--------------------------------------------------------------------------------
+Three distinct analytics surfaces are implemented:
+
+  - `DashboardController` (`/api/v1/dashboard/summary`) — a
+    role-aware summary endpoint powering the landing dashboards
+    (`DashboardPage` for admins, `RenterDashboardPage` and
+    `TenantDashboardPage` for the other roles).
+  - `PropertyAnalyticsController` (`/api/v1/analytics/**`) — platform-
+    wide, admin-facing metrics: average price by price range,
+    occupancy by bedroom count, a condition-vs-price correlation view,
+    and the top-demanded features across all listings, rendered in
+    `AnalyticsDashboard` using Recharts.
+  - `RenterAnalyticsController` (`/api/v1/analytics/renter/**`) — an
+    owner-scoped view: an overview of key metrics, a property-views
+    time series, an inquiries time series, and an inquiries-by-property
+    breakdown, rendered in `RenterAnalyticsPage`. There is also a
+    tenant-facing `RenterAnalyticsPage` counterpart consumed from
+    `TenantMatchDashboard`/`RenterAnalyticsPage` contexts depending on
+    role, reusing the shared `ChartPanel` component for a visually
+    consistent charting experience platform-wide.
+
+7.10 ADMINISTRATION AND AUDIT-LOGGING MODULE
+--------------------------------------------------------------------------------
+`AdminUserController` (`/api/v1/admin/users`) provides a paginated user
+list (`GET`), account activation/deactivation (`PATCH
+/{userId}/status`), identity-verification updates (`PATCH
+/{userId}/verification`), renter-verification updates (`PATCH
+/{userId}/renter-verification`), and account deletion (`DELETE
+/{userId}`) — all restricted to the ADMIN role at the security-filter
+level (see Chapter 8), consumed by `UsersPage`.
+
+`AuditLogController` (`/api/v1/admin/audit-logs`), backed by an
+AOP-based interception aspect in the `audit` package, exposes:
+platform-wide logs (`GET`), logs for a specific user (`GET
+/users/{userId}`), that user's activity restricted to today (`GET
+/users/{userId}/today`), and restricted to the last seven days (`GET
+/users/{userId}/last-week`). Because the underlying interception is
+aspect-oriented rather than manually invoked in every controller
+method, new controller actions are automatically captured by the audit
+trail without each controller author needing to remember to log
+anything explicitly — reducing the risk of silently unaudited
+administrative actions as the codebase grows.
+
+7.11 FRONTEND IMPLEMENTATION HIGHLIGHTS
+--------------------------------------------------------------------------------
+  - `axiosClient.js` centralizes all HTTP concerns: attaching the JWT
+    bearer token and the browser's IANA time-zone header to every
+    request, and implementing a single-flight refresh-token retry
+    (only one refresh request is ever in flight even if multiple
+    requests 401 simultaneously) with a fallback redirect to `/login`
+    if the refresh itself fails.
+  - `AuthContext.jsx` exposes `{ user, isAdmin, isRenter, isTenant,
+    login, register, logout }` to the entire component tree, with
+    tokens persisted in `localStorage` under the `auth_tokens` key so a
+    session survives a page reload.
+  - `ProtectedRoute.jsx` is the single choke point for all
+    authorization decisions on the frontend, supporting both a
+    `requireAdmin` shorthand and an explicit `allow={[roles]]}` list,
+    which keeps `App.jsx`'s route table declarative and auditable at a
+    glance (see the route table reproduced in section 4.6).
+  - Pages never call Axios directly; all network calls are routed
+    through dedicated modules under `src/api/`, keeping page components
+    focused on presentation and local state, and making the API
+    surface easy to audit or mock in tests.
+  - The 25 page components are organized by role: shared/auth
+    (Login, Register, ForgotPassword, ResetPassword, VerifyEmail,
+    PublicBrowse), tenant-facing (PropertySearch, TenantPropertyDetail,
+    TenantProfile, TenantMatchDashboard, RoommateMatches,
+    PersonalityTest, TenantDashboard, TenantInquiries), renter-facing
+    (RenterDashboard, RenterProperties, RenterPropertyForm,
+    RenterPropertyDetail, RenterInquiries, RenterAnalytics), and
+    admin-facing (Dashboard, Properties, Analytics, Users,
+    TenantProfilesAdmin), plus a shared Profile page.
+
+
+
+
+================================================================================
+CHAPTER 8: SECURITY IMPLEMENTATION
+================================================================================
+
+8.1 AUTHENTICATION MODEL
+--------------------------------------------------------------------------------
+The system uses stateless, token-based authentication rather than
+server-side sessions. On successful login, the server issues:
+
+  - An access token (JWT, 15-minute expiry) — sent as a Bearer token on
+    every subsequent request and validated by `JwtAuthenticationFilter`
+    on every request before it reaches a controller.
+  - A refresh token (7-day expiry, persisted server-side in
+    `refresh_tokens` and rotated on every use) — used solely to obtain
+    a new access token via `POST /api/v1/auth/refresh-token`, reducing
+    the exposure window of the more powerful, long-lived credential.
+
+Rotating the refresh token on every use (rather than reusing the same
+refresh token for its full lifetime) means that if a refresh token is
+intercepted and used by an attacker, the legitimate user's next refresh
+attempt will fail (since the token was already rotated), providing a
+detectable signal of compromise rather than silent, indefinite token
+reuse.
+
+8.2 AUTHORIZATION MODEL
+--------------------------------------------------------------------------------
+Authorization is enforced primarily at the Spring Security filter-chain
+level in `SecurityConfig`:
+
+  - `/api/v1/auth/**`, `/api/v1/properties/public`, and
+    `/actuator/health` / `/actuator/info` are explicitly public
+    (`permitAll`).
+  - `/api/v1/admin/**` requires the `ADMIN` role (`hasRole("ADMIN")`),
+    covering both the `AdminUserController` and `AuditLogController`
+    endpoints in one rule.
+  - Every other endpoint requires, at minimum, a valid authenticated
+    session (`anyRequest().authenticated()`).
+  - CORS pre-flight (`OPTIONS`) requests are permitted for all paths so
+    that browser-based clients on a different origin can complete the
+    CORS handshake before the real request is authorized.
+
+`@EnableMethodSecurity` is also enabled, allowing finer-grained,
+method-level authorization annotations within services/controllers
+where the coarse URL-pattern rules above are not sufficiently
+expressive (for example, ensuring a renter can only edit their own
+properties, not another owner's).
+
+8.3 PASSWORD AND CREDENTIAL HANDLING
+--------------------------------------------------------------------------------
+Passwords are hashed using `BCryptPasswordEncoder` with an explicit
+strength factor of 12 (higher than the library default of 10),
+increasing the computational cost of offline brute-force/dictionary
+attacks against a leaked password hash, at an acceptable, one-time
+per-login CPU cost. Plain-text passwords are never persisted, logged,
+or returned in any API response.
+
+8.4 BRUTE-FORCE AND ABUSE MITIGATION
+--------------------------------------------------------------------------------
+  - Account lockout: a decimal `failed_login_score` on `User` is
+    incremented on failed login attempts and reset on success; once a
+    threshold is exceeded, `locked_until` is set, temporarily rejecting
+    further login attempts for that account regardless of whether the
+    correct password is subsequently supplied — buying time against
+    automated guessing without a permanent, support-ticket-requiring
+    lockout.
+  - Rate limiting: a dedicated `RateLimitFilter` is installed ahead of
+    the JWT filter in the security chain and restricts authentication
+    endpoints to 20 requests per minute per client IP, mitigating
+    distributed credential-stuffing attempts that a per-account lockout
+    alone would not catch (since such attacks typically spread guesses
+    across many accounts).
+
+8.5 TRANSPORT AND CROSS-ORIGIN SECURITY
+--------------------------------------------------------------------------------
+  - CSRF protection is disabled, which is the correct and standard
+    posture for a stateless, token-authenticated API (CSRF exploits
+    ambient browser credentials such as cookies; a bearer token sent
+    explicitly by client-side JavaScript is not ambient and is not
+    vulnerable to the same class of attack).
+  - Session management is explicitly set to `STATELESS`, so Spring
+    Security never creates or relies on an `HttpSession`.
+  - `X-Frame-Options` is set to `SAMEORIGIN` via the security headers
+    configuration, mitigating click-jacking.
+  - CORS is configured centrally via `corsConfigurationSource()`,
+    controlling allowed origins, methods, headers, and credential
+    exposure in one auditable location rather than scattered
+    per-controller annotations.
+
+8.6 API-DOCUMENTATION EXPOSURE CONTROL
+--------------------------------------------------------------------------------
+Swagger UI and the OpenAPI JSON endpoint are treated as a genuine
+attack-surface concern, not merely a developer convenience, and are
+disabled in two independent, defence-in-depth layers:
+
+  1. Springdoc's auto-configuration itself is only enabled under the
+     dev Spring profile (application-level control).
+  2. Even if that were misconfigured, `SecurityConfig` only adds the
+     `permitAll` rule for the Swagger URL patterns when the
+     `app.swagger.public` property is explicitly `true` — a property
+     that is only set in the dev configuration file — meaning the
+     documentation endpoints fall through to the default
+     `anyRequest().authenticated()` rule (and are further blocked from
+     ever loading meaningful data by layer 1) in test and production.
+
+8.7 DATA-LAYER SAFEGUARDS
+--------------------------------------------------------------------------------
+  - Schema integrity: Hibernate's `ddl-auto` is fixed to `validate` in
+    every environment, so a running application can never silently
+    alter production schema; all structural changes must go through a
+    reviewed Flyway migration.
+  - Secrets management: in production, the database connection string
+    and JWT signing secret are retrieved at runtime from AWS Secrets
+    Manager (`AWS_SECRET_NAME`, default `prod/housingmanagement/db`)
+    rather than being committed to source control or baked into a
+    container image; `JWT_SECRET` is a mandatory environment/secret
+    value in production, and the application deliberately fails to
+    start if it is absent, rather than silently falling back to an
+    insecure default (a fallback that is explicitly permitted only in
+    the dev/test profiles, where the value is a known, local-only
+    constant).
+
+8.8 AUDIT TRAIL
+--------------------------------------------------------------------------------
+The AOP-based audit-logging aspect (section 7.10) provides a security-
+relevant, queryable record of user and administrative actions, which
+supports incident investigation (e.g., "what did user X do in the last
+week") independent of, and in addition to, any external application-
+log aggregation.
+
+8.9 THREAT-MODEL SUMMARY
+--------------------------------------------------------------------------------
+  Threat                          Mitigation implemented
+  -------------------------------  -----------------------------------
+  Credential stuffing / brute       Per-account lockout + per-IP rate
+  force login attempts              limiting on auth endpoints.
+  Stolen access token replay        Short (15-minute) access-token
+                                     lifetime limits the exploitation
+                                     window.
+  Stolen refresh token replay       Refresh-token rotation makes reuse
+                                     by an attacker detectable and
+                                     invalidates the token on first use.
+  Password database compromise      BCrypt hashing (cost factor 12);
+                                     passwords never logged or returned.
+  Cross-site request forgery        Not applicable to a stateless,
+                                     bearer-token API; CSRF protection
+                                     intentionally disabled in favour
+                                     of the token model.
+  Click-jacking                     `X-Frame-Options: SAMEORIGIN`.
+  Unauthorized admin access         URL-pattern + role-based
+                                     authorization (`hasRole("ADMIN")`)
+                                     enforced server-side, independent
+                                     of any frontend route guard.
+  Information disclosure via        Swagger/OpenAPI disabled outside
+  API docs                          dev, at two independent layers.
+  Uncontrolled/implicit schema      `ddl-auto: validate` everywhere;
+  drift                             all changes via reviewed Flyway
+                                     migrations.
+  Hard-coded production secrets     Secrets sourced from AWS Secrets
+                                     Manager at runtime; app fails to
+                                     start without `JWT_SECRET` in prod.
+
+
+
+
+================================================================================
+CHAPTER 9: TESTING
+================================================================================
+
+9.1 TESTING STRATEGY
+--------------------------------------------------------------------------------
+The backend test suite is executed with `./mvnw test` and is built on
+Spring Boot's test starter, Spring Security's test support, Spring's
+web-MVC test slice, and Spring Boot's Testcontainers integration. A
+deliberate design decision (documented in the project's own README) is
+that the automated test suite boots the full Spring application context
+against a real, ephemeral PostgreSQL instance provisioned by
+Testcontainers for every run, rather than substituting a lightweight
+in-memory database such as H2. This means Flyway migrations are
+actually executed, and Hibernate operates against PostgreSQL's real
+SQL dialect, on every single test run — trading some test-execution
+speed for a much higher fidelity guarantee that "tests passing" implies
+"works against the real production database engine," directly avoiding
+the class of bug where an in-memory test database silently tolerates
+SQL that PostgreSQL would reject (or vice versa).
+
+Because the full suite depends on Testcontainers, Docker must be
+running locally (or in CI) for `./mvnw test` to succeed.
+
+9.2 LEVELS OF TESTING
+--------------------------------------------------------------------------------
+  - Unit-level tests exercise pure business logic in isolation — most
+    notably the `MatchScoringEngine`, whose category scoring functions
+    are pure, static, side-effect-free methods deliberately designed
+    to be testable without any Spring context or database at all.
+  - Integration/slice tests exercise the web layer (`spring-boot-
+    webmvc-test`) and security configuration (`spring-security-test`)
+    together, verifying that authorization rules behave as specified
+    (e.g., an unauthenticated request to an admin endpoint is rejected
+    with 401/403 as appropriate).
+  - Full-context integration tests boot the entire application against
+    the Testcontainers-provisioned PostgreSQL database, exercising
+    controller -> service -> repository -> Flyway-migrated schema
+    end-to-end for representative flows (registration/login, property
+    CRUD, inquiry submission).
+
+9.3 REPRESENTATIVE TEST CASES
+--------------------------------------------------------------------------------
+The following table illustrates the categories of test case that the
+implemented functionality is designed to be validated against
+(illustrative test design, aligned to the functional requirements in
+Chapter 3):
+
+  ID    Module            Scenario                              Expected Result
+  ----  ----------------  ------------------------------------  ------------------------------
+  TC-01 Auth              Register with a new, valid email       201 Created; user persisted,
+                                                                   unverified, verification
+                                                                   token issued.
+  TC-02 Auth              Register with an already-used email    409/400 Conflict; no duplicate
+                                                                   user created.
+  TC-03 Auth              Login with correct credentials         200 OK; access + refresh
+                                                                   token pair returned.
+  TC-04 Auth              Login with incorrect password 5+       Account temporarily locked
+                          times consecutively                    (`locked_until` set); further
+                                                                   correct-password attempts
+                                                                   still rejected until expiry.
+  TC-05 Auth              Refresh using an already-used          401 Unauthorized; rotated
+                          (rotated-away) refresh token            token cannot be reused.
+  TC-06 Auth              21st auth request within one minute     429 Too Many Requests from
+                          from the same IP                        `RateLimitFilter`.
+  TC-07 Property           RENTER creates a property with all     201 Created; property
+                          required fields                         persisted in DRAFT/UNPUBLISHED
+                                                                   status.
+  TC-08 Property           RENTER attempts to "go live" with       400 Bad Request; missing
+                          incomplete required data                 fields identified.
+  TC-09 Property           TENANT (non-owner) attempts to edit     403 Forbidden.
+                          another user's property
+  TC-10 Property           Unauthenticated GET on `/properties     200 OK; only published,
+                          /public`                                 public-eligible listings
+                                                                   returned.
+  TC-11 Matching           Tenant with budget below property       Budget category score < max;
+                          price by > 50%                           overall score reduced
+                                                                   accordingly, never negative.
+  TC-12 Matching           Tenant with no stated location           Location category returns
+                          preference                                full marks (neutral
+                                                                   default), not zero.
+  TC-13 Matching           Property with zero recorded safety      Security category degrades
+                          reviews                                  gracefully using only the
+                                                                   structural security flags.
+  TC-14 Roommate           Two tenants with mutually               Both appear in each other's
+                          compatible gender/age preferences        roommate match list.
+  TC-15 Roommate           Tenant A's gender preference             Tenant B excluded from
+                          excludes Tenant B                         Tenant A's results (and vice
+                                                                   versa, if mutual).
+  TC-16 Inquiry            Tenant submits inquiry on a live         201 Created; inquiry visible
+                          property                                 to both tenant ("sent") and
+                                                                   owner ("received").
+  TC-17 Admin              Non-admin user calls                    403 Forbidden, enforced at
+                          `/api/v1/admin/users`                    the security-filter level
+                                                                   regardless of frontend state.
+  TC-18 Admin              Admin deactivates a user account         Subsequent login by that
+                                                                   user is rejected.
+  TC-19 Audit              Admin action performed (e.g., user       Corresponding entry
+                          deactivation)                             retrievable via
+                                                                   `/admin/audit-logs`.
+  TC-20 Time zone          Request with                             Response timestamps offset
+                          `X-Timezone: Asia/Kolkata`                 to +05:30; omitted header
+                                                                   defaults to UTC ("Z").
+  TC-21 Config             Application started in `prod`            Startup fails fast if
+                          profile without `JWT_SECRET`              `JWT_SECRET` is not
+                                                                   supplied — verifying the
+                                                                   fail-closed behaviour rather
+                                                                   than an insecure default.
+  TC-22 Docs                GET `/swagger-ui.html` in a non-dev     404/401, not 200 — verifying
+                          profile                                  Swagger exposure is truly
+                                                                   disabled, not just hidden
+                                                                   from navigation.
+
+9.4 TEST DATA AND SEEDING
+--------------------------------------------------------------------------------
+The dev profile seeds a known administrator account
+(`admin@housingmanagement.com` / `Admin@123`) at start-up, giving
+testers and developers a ready-made ADMIN session without needing a
+separate registration/role-elevation step, while keeping this seed data
+strictly out of the `test` and `prod` profiles.
+
+9.5 MANUAL / EXPLORATORY TESTING
+--------------------------------------------------------------------------------
+In addition to automated tests, the frontend was manually exercised
+end-to-end for each of the three roles during development — registering
+as a renter and publishing a property through the full "Go Live"
+wizard, registering as a tenant and completing the personality test and
+tenant profile, verifying the resulting match scores and roommate
+matches, submitting and responding to an inquiry across both accounts,
+and verifying that admin-only pages (`/users`, `/tenants`, `/analytics`,
+global `/properties`) are inaccessible to non-admin accounts both via
+the navigation UI and via direct URL entry.
+
+
+
+
+================================================================================
+CHAPTER 10: RESULTS AND DISCUSSION
+================================================================================
+
+10.1 FUNCTIONALITY ACHIEVED
+--------------------------------------------------------------------------------
+By the conclusion of development, the system successfully delivers:
+
+  - A fully functional three-role authentication and authorization
+    system with account lockout, rate limiting, and refresh-token
+    rotation.
+  - End-to-end property listing management, from draft creation through
+    a guided publishing workflow to public, searchable listing, with
+    categorized multi-photo support.
+  - A working, explainable, seven-category weighted match-scoring
+    engine that produces consistent 0–100 scores and a per-category
+    breakdown for any tenant/property pair.
+  - A working roommate-compatibility engine incorporating both
+    practical lifestyle preferences and Big-Five personality scores.
+  - A complete inquiry lifecycle between tenants and renters.
+  - Operational transparency features (safety reviews, power outages,
+    well-known places) that are populated and consumed by the matching
+    and detail-view logic, not merely stored inertly.
+  - A guarantor-document workflow supporting tenant verification.
+  - Admin tooling for user management and a genuinely queryable,
+    AOP-backed audit trail.
+  - Three distinct, chart-based analytics surfaces (admin platform-wide,
+    renter-scoped, and dashboard summaries).
+  - A responsive, role-aware frontend with 25 distinct pages and 24
+    reusable components, enforcing authorization at the route level in
+    addition to the backend's own enforcement.
+
+10.2 REPRESENTATIVE APPLICATION SCREENS
+--------------------------------------------------------------------------------
+(Insert screenshots captured from a running instance of the application
+at the locations indicated below. Suggested screens to capture, in this
+order, for the final submitted report:)
+
+  Fig. 10.1  Login page.
+  Fig. 10.2  Registration page (role selection).
+  Fig. 10.3  Public "Browse" page (unauthenticated).
+  Fig. 10.4  Renter dashboard, showing key owner KPIs.
+  Fig. 10.5  "Go Live" property-creation wizard (a mid-flow step).
+  Fig. 10.6  Property photo upload / categorized gallery.
+  Fig. 10.7  Tenant property-search page with map and filters.
+  Fig. 10.8  Property detail page, including the match-score breakdown
+             chart.
+  Fig. 10.9  Personality-test questionnaire.
+  Fig. 10.10 Roommate-matches page.
+  Fig. 10.11 Tenant match dashboard (combined property + roommate view).
+  Fig. 10.12 Inquiry thread (tenant "sent" view and renter "received"
+             view).
+  Fig. 10.13 Power-outage manager (renter view).
+  Fig. 10.14 Safety-review submission form.
+  Fig. 10.15 Guarantor-document uploader with delete confirmation.
+  Fig. 10.16 Admin user-management page.
+  Fig. 10.17 Admin audit-log viewer.
+  Fig. 10.18 Admin/platform analytics dashboard (charts).
+  Fig. 10.19 Renter analytics dashboard (views/inquiries over time).
+
+10.3 DISCUSSION
+--------------------------------------------------------------------------------
+The richness of the `Property` and `TenantProfile` entities (over 90
+and 40 attributes respectively) was a deliberate design trade-off: it
+increases the complexity of the creation forms and the schema, but it
+is precisely what makes the match-scoring engine meaningful rather than
+superficial. A simpler schema limited to price/bedrooms/location text
+would only support keyword or range filtering, not a genuine,
+explainable compatibility score.
+
+The decision to keep the match score computed on-demand (rather than
+pre-computed and cached per tenant/property pair) trades some runtime
+cost for correctness and simplicity: scores are always computed from
+the current state of both the tenant's profile and the property's data
+(including its live-updating average safety rating), so there is no
+cache-invalidation logic required whenever either side changes.
+
+The separation of the "Security" category from general "Condition" and
+"Amenities" — introduced by rebalancing the original five-category
+weighting rather than simply appending it — reflects a considered,
+revisited design choice rather than an afterthought, and is consistent
+with the project's broader emphasis (safety reviews, security badges,
+power-outage tracking) on giving tenants concrete, structured safety
+information that most rental platforms leave entirely to word-of-mouth.
+
+
+
+
+================================================================================
+CHAPTER 11: ADVANTAGES, LIMITATIONS AND FUTURE SCOPE
+================================================================================
+
+11.1 ADVANTAGES
+--------------------------------------------------------------------------------
+  1. Unified platform — combines property discovery, roommate matching,
+     inquiry management, and operational transparency in one system,
+     removing the need to stitch together multiple disconnected tools.
+  2. Explainable matching — the weighted, category-broken-down scoring
+     engine is transparent and auditable, rather than an opaque
+     recommendation black box.
+  3. Strong security posture — stateless JWT authentication with
+     rotating refresh tokens, BCrypt password hashing, account
+     lockout, per-IP rate limiting, and fail-closed production secret
+     handling.
+  4. Fully versioned schema — every structural database change is a
+     reviewable, reproducible Flyway migration, eliminating schema
+     drift between environments.
+  5. Environment-appropriate configuration — dev, test, and production
+     profiles cleanly separate concerns (seeded data, Testcontainers,
+     AWS Secrets Manager) without conditional logic scattered through
+     application code.
+  6. Rich, structured domain model — over 90 property attributes and
+     35+ enumerations give both tenants and the matching algorithm far
+     more signal than a typical listing site.
+  7. Role-aware, guarded frontend — authorization is enforced
+     independently at both the backend (source of truth) and frontend
+     (UX convenience) layers.
+  8. Auditability — an AOP-based audit log captures administrative and
+     user actions automatically, without relying on manual logging
+     calls scattered through every controller.
+
+11.2 LIMITATIONS
+--------------------------------------------------------------------------------
+  1. Email delivery is stubbed — `EmailVerificationService` currently
+     logs the verification link instead of sending a real email; until
+     an SES/SMTP integration is wired up, email verification and
+     notification features are not usable end-to-end in a real
+     deployment.
+  2. Registration does not automatically trigger a verification email
+     — only the explicit "resend-verification" action currently issues
+     a token, which is a minor workflow gap relative to the more
+     typical "send on registration" pattern.
+  3. No live payment gateway — the `Payment` entity and API model
+     payment records, but do not integrate an actual payment processor,
+     so rent/deposit collection cannot yet be completed within the
+     platform itself.
+  4. No real-time communication — inquiries are a persisted,
+     request/response record rather than a live chat channel; there is
+     currently no push-based notification when a new inquiry or
+     response arrives.
+  5. No dedicated mobile application — the frontend is a responsive web
+     application, not a native iOS/Android client, so it lacks
+     platform-specific capabilities such as push notifications or
+     offline access.
+  6. Match scores are computed on demand rather than cached, which is
+     simple and always-correct but could become a performance
+     consideration at very large scale (many thousands of properties
+     scored per search) without an added caching or pre-computation
+     layer.
+
+11.3 FUTURE SCOPE
+--------------------------------------------------------------------------------
+  1. Integrate a transactional email provider (Amazon SES or SMTP) to
+     complete the email-verification and notification flows already
+     scaffolded in the codebase.
+  2. Trigger a verification email automatically at registration time,
+     in addition to the existing resend flow.
+  3. Integrate a real payment gateway (e.g., Razorpay, Stripe, or a
+     UPI-based provider for the Indian market implied by the
+     `ap-south-1` default AWS region) behind the existing `Payment`
+     entity for in-platform rent and deposit collection.
+  4. Add real-time or near-real-time notifications (e.g., WebSocket or
+     Server-Sent Events) for new inquiries, inquiry responses, and
+     power-outage alerts.
+  5. Add a lightweight in-app or push-notification-based messaging
+     layer between matched tenants (roommate candidates) prior to
+     signing a lease.
+  6. Introduce caching (e.g., a per-tenant, per-property score cache
+     invalidated on relevant writes) if match-scoring throughput
+     becomes a bottleneck at scale.
+  7. Extend the analytics surfaces with predictive elements — for
+     example, estimated time-to-rent based on historical inquiry and
+     view patterns for similar properties.
+  8. Add a native or hybrid mobile client to complement the responsive
+     web application, particularly to support push notifications and
+     camera-based document/photo capture on the go.
+  9. Expand automated test coverage with dedicated unit tests for the
+     `RoommateMatchingService` scoring logic, mirroring the existing
+     pure-function testability of `MatchScoringEngine`.
+  10. Add end-to-end (browser-automation) tests covering the full
+      "Go Live" wizard and the tenant search-to-inquiry journey, to
+      complement the current backend-focused Testcontainers suite.
+
+
+
+
+================================================================================
+CHAPTER 12: CONCLUSION
+================================================================================
+
+The Housing Management System successfully demonstrates the design and
+implementation of a secure, full-stack, role-aware rental and
+roommate-matching platform. Starting from a minimal property-listing
+schema, the project evolved — over 36 incrementally reviewed database
+migrations — into a system that models the rental domain with genuine
+depth: over ninety structured property attributes, a comprehensive
+tenant-preference and personality profile, and two independent,
+transparent, weighted scoring engines that turn that structured data
+into actionable, explainable recommendations for both properties and
+roommates.
+
+The backend, built on Spring Boot 4.1 and Java 25, demonstrates sound
+engineering practice throughout: stateless JWT authentication with
+refresh-token rotation, defence-in-depth protection of sensitive
+documentation endpoints, fail-closed handling of production secrets,
+a strictly migration-owned schema, and an automatically applied,
+AOP-based audit trail. The React 19 / Vite 6 frontend complements this
+with a role-guarded routing structure, centralized API and
+authentication handling, and interactive, map- and chart-based user
+experiences for property discovery and analytics.
+
+While certain features — live email delivery, payment-gateway
+integration, and real-time messaging — remain as documented future
+work, the core value proposition of the system (structured, comparable,
+explainable property and roommate matching, backed by a secure and
+auditable platform) has been fully realized. The project, in its
+current state, stands as a solid, extensible foundation for a
+production-grade rental-management platform.
+
+
+
+
+================================================================================
+REFERENCES
+================================================================================
+
+  [1]  Spring Boot Reference Documentation, VMware/Broadcom (Spring),
+       https://docs.spring.io/spring-boot/
+  [2]  Spring Security Reference Documentation, VMware/Broadcom
+       (Spring), https://docs.spring.io/spring-security/
+  [3]  Spring Data JPA Reference Documentation,
+       https://docs.spring.io/spring-data/jpa/
+  [4]  Flyway Documentation, Redgate, https://documentation.red-gate.com/fd
+  [5]  PostgreSQL 17 Documentation, PostgreSQL Global Development
+       Group, https://www.postgresql.org/docs/17/
+  [6]  JJWT (Java JWT) Library Documentation,
+       https://github.com/jwtk/jjwt
+  [7]  React Documentation, Meta Platforms Inc., https://react.dev/
+  [8]  Vite Documentation, https://vite.dev/
+  [9]  React Router Documentation, https://reactrouter.com/
+  [10] Axios Documentation, https://axios-http.com/
+  [11] Leaflet — an open-source JavaScript library for interactive
+       maps, https://leafletjs.com/
+  [12] Recharts — a composable charting library built on React
+       components, https://recharts.org/
+  [13] AWS Secrets Manager Developer Guide, Amazon Web Services,
+       https://docs.aws.amazon.com/secretsmanager/
+  [14] Testcontainers for Java Documentation,
+       https://testcontainers.com/
+  [15] OWASP Foundation, "OWASP Top Ten," https://owasp.org/www-project-top-ten/
+  [16] Costa, P. T., & McCrae, R. R., "The Five-Factor Model of
+       Personality," used as the conceptual basis for the personality-
+       trait fields captured in the tenant-profile matching module.
+  [17] Project source code and README documentation (`README.md`,
+       `backend/README.md`, `frontend/README.md`), Housing Management
+       System repository.
+
+(Update citation details, edition years, and access dates to match your
+institution's required citation style, e.g., APA/IEEE, before final
+submission.)
+
+
+
+
+================================================================================
+APPENDIX A: COMPLETE REST API REFERENCE
+================================================================================
+
+All endpoints are prefixed with `/api/v1`. "Auth" indicates whether a
+valid JWT bearer token is required; "Admin" indicates the ADMIN role is
+additionally required.
+
+--------------------------------------------------------------------------------
+A.1 Authentication — base path `/auth`  (all public)
+--------------------------------------------------------------------------------
+  POST   /auth/register
+  POST   /auth/login
+  POST   /auth/refresh-token
+  POST   /auth/logout
+  GET    /auth/verify-email
+  POST   /auth/resend-verification
+  POST   /auth/forgot-password
+  POST   /auth/reset-password
+
+--------------------------------------------------------------------------------
+A.2 Profile & Users
+--------------------------------------------------------------------------------
+  GET    /profile/me                              (Auth)
+  PUT    /profile/update                          (Auth)
+  PUT    /profile/change-password                 (Auth)
+  GET    /users/me                                (Auth)
+
+--------------------------------------------------------------------------------
+A.3 Properties — base path `/properties`
+--------------------------------------------------------------------------------
+  GET    /properties                              (Auth)
+  GET    /properties/search                       (Auth)
+  GET    /properties/public                       (public)
+  GET    /properties/mine                         (Auth, Renter)
+  GET    /properties/{id}                         (Auth)
+  POST   /properties                              (Auth, Renter)
+  PUT    /properties/{id}                         (Auth, Renter)
+  PATCH  /properties/{id}/status                  (Auth, Renter)
+  DELETE /properties/{id}                         (Auth, Renter)
+  POST   /properties/{id}/go-live                 (Auth, Renter)
+  GET    /properties/{id}/photos                  (Auth)
+  POST   /properties/{id}/photos                  (Auth, Renter)
+  DELETE /properties/{id}/photos/{photoId}         (Auth, Renter)
+
+--------------------------------------------------------------------------------
+A.4 Tenant Profiles — base path `/tenants`
+--------------------------------------------------------------------------------
+  GET    /tenants/me                              (Auth, Tenant)
+  GET    /tenants                                 (Auth, Admin)
+  PUT    /tenants/me                              (Auth, Tenant)
+  PUT    /tenants/{id}                            (Auth, Admin)
+  PATCH  /tenants/{id}/verification                (Auth, Admin)
+  DELETE /tenants/{id}                            (Auth, Admin)
+
+--------------------------------------------------------------------------------
+A.5 Guarantor Documents — base path
+     `/tenants/{tenantId}/guarantor-documents`
+--------------------------------------------------------------------------------
+  GET    /tenants/{tenantId}/guarantor-documents
+  POST   /tenants/{tenantId}/guarantor-documents
+  DELETE /tenants/{tenantId}/guarantor-documents/{documentId}
+
+--------------------------------------------------------------------------------
+A.6 Matching & Roommates
+--------------------------------------------------------------------------------
+  GET    /match/tenant/{tenantId}                 (Auth)
+  GET    /roommates/tenant/{tenantId}              (Auth)
+
+--------------------------------------------------------------------------------
+A.7 Inquiries — base path `/inquiries`
+--------------------------------------------------------------------------------
+  POST   /inquiries                               (Auth, Tenant)
+  GET    /inquiries/sent                          (Auth, Tenant)
+  GET    /inquiries/received                       (Auth, Renter)
+  PATCH  /inquiries/{id}/status                    (Auth, Renter)
+  POST   /inquiries/{id}/respond                   (Auth, Renter)
+
+--------------------------------------------------------------------------------
+A.8 Saved Properties — base path `/saved-properties`
+--------------------------------------------------------------------------------
+  GET    /saved-properties                        (Auth, Tenant)
+  POST   /saved-properties                        (Auth, Tenant)
+  DELETE /saved-properties/{propertyId}            (Auth, Tenant)
+
+--------------------------------------------------------------------------------
+A.9 Safety Reviews — base path
+     `/properties/{propertyId}/safety-reviews`
+--------------------------------------------------------------------------------
+  GET    /properties/{propertyId}/safety-reviews
+  POST   /properties/{propertyId}/safety-reviews
+  DELETE /properties/{propertyId}/safety-reviews/{reviewId}
+
+--------------------------------------------------------------------------------
+A.10 Power Outages — base path `/properties/{propertyId}/outages`
+--------------------------------------------------------------------------------
+  POST   /properties/{propertyId}/outages          (Auth, Renter)
+  PATCH  /properties/{propertyId}/outages/{outageId}/resolve  (Auth, Renter)
+  GET    /properties/{propertyId}/outages/active
+  GET    /properties/{propertyId}/outages
+
+--------------------------------------------------------------------------------
+A.11 Well-Known Places — base path `/places`
+--------------------------------------------------------------------------------
+  GET    /places
+  GET    /places/search
+  GET    /places/nearby
+  POST   /places                                  (Auth, Renter/Admin)
+  PUT    /places/{id}                             (Auth, Renter/Admin)
+  DELETE /places/{id}                             (Auth, Renter/Admin)
+
+--------------------------------------------------------------------------------
+A.12 Geocoding
+--------------------------------------------------------------------------------
+  GET    /geocode                                 (Auth)
+
+--------------------------------------------------------------------------------
+A.13 Dashboard & Analytics
+--------------------------------------------------------------------------------
+  GET    /dashboard/summary                       (Auth)
+  GET    /analytics/avg-price-by-range              (Auth, Admin)
+  GET    /analytics/occupancy-by-bedrooms           (Auth, Admin)
+  GET    /analytics/condition-vs-price-correlation  (Auth, Admin)
+  GET    /analytics/top-demanded-features           (Auth, Admin)
+  GET    /analytics/renter/overview                (Auth, Renter)
+  GET    /analytics/renter/views-timeseries         (Auth, Renter)
+  GET    /analytics/renter/inquiries-timeseries      (Auth, Renter)
+  GET    /analytics/renter/inquiries-by-property     (Auth, Renter)
+
+--------------------------------------------------------------------------------
+A.14 Admin — Users & Audit Logs
+--------------------------------------------------------------------------------
+  GET    /admin/users                              (Auth, Admin)
+  PATCH  /admin/users/{userId}/status               (Auth, Admin)
+  PATCH  /admin/users/{userId}/verification          (Auth, Admin)
+  PATCH  /admin/users/{userId}/renter-verification   (Auth, Admin)
+  DELETE /admin/users/{userId}                      (Auth, Admin)
+  GET    /admin/audit-logs                          (Auth, Admin)
+  GET    /admin/audit-logs/users/{userId}            (Auth, Admin)
+  GET    /admin/audit-logs/users/{userId}/today       (Auth, Admin)
+  GET    /admin/audit-logs/users/{userId}/last-week   (Auth, Admin)
+
+--------------------------------------------------------------------------------
+A.15 Actuator (unauthenticated health/info)
+--------------------------------------------------------------------------------
+  GET    /actuator/health
+  GET    /actuator/info
+
+
+
+
+================================================================================
+APPENDIX B: COMPLETE DATABASE MIGRATION HISTORY
+================================================================================
+
+  Version   Description
+  --------  ------------------------------------------------------------
+  V1        init_schema — baseline schema and initial tables.
+  V2        create_houses_table — original "houses" listing table.
+  V3        rename_houses_to_properties_and_extend — generalized the
+            model from "houses" to "properties" and extended it.
+  V4        create_tenant_profiles_table.
+  V5        add_property_image.
+  V6        add_password_reset_tokens.
+  V7        add_phone_numbers.
+  V8        add_tenant_profile_email.
+  V9        add_user_address.
+  V10       add_user_gender.
+  V11       add_property_photos.
+  V12       add_property_photo_public_id.
+  V13       add_property_security_badges.
+  V14       create_safety_reviews_table.
+  V15       add_property_cost_fields.
+  V16       add_tenant_roommate_preferences.
+  V17       add_tenant_verification_badges.
+  V18       create_guarantor_documents_table.
+  V19       add_property_coordinates.
+  V20       make_property_distance_fields_optional.
+  V21       add_tenant_roommate_gender_and_dietary_preference.
+  V22       expand_tenant_roommate_matching_preferences.
+  V23       add_tenant_roommates_needed_and_arrangement.
+  V24       add_property_bathroom_types.
+  V25       add_user_login_lockout_tracking.
+  V26       add_tenant_personality_traits.
+  V27       rename_role_user_to_tenant.
+  V28       add_user_renter_verification_fields.
+  V29       add_property_ownership_and_sharing_fields.
+  V30       create_inquiries_table.
+  V31       create_saved_properties_table.
+  V32       add_tenant_profile_move_in_date.
+  V33       add_property_amenities.
+  V34       create_power_outages_table.
+  V35       create_well_known_places_table.
+  V36       create_payments_table.
+
+Each migration is a forward-only, source-controlled SQL script under
+`backend/src/main/resources/db/migration/`, following the naming
+convention `V<n>__<description>.sql`. Flyway applies these in strict
+numeric order and records applied versions in its own history table,
+guaranteeing that every environment (dev, test, prod) converges on an
+identical schema regardless of when it was last started.
+
+
+
+
+================================================================================
+APPENDIX C: GLOSSARY OF DOMAIN ENUMERATIONS
+================================================================================
+
+The following 35+ enumerations give type safety to categorical fields
+throughout the domain model (package `com.housingmanagement.enums`):
+
+  AtmType, CleanlinessLevel, CommunityEnvironment, ConditionStatus,
+  CourtType, DietaryPreference, DrinkingPreference, FurnishedStatus,
+  Gender, GuestPolicy, HouseSocialVibe, IdProofType, InquiryStatus,
+  LocationRating, OutageStatus, ParkingType, PaymentMethod,
+  PaymentStatus, PaymentType, PetsPreference, PlaceCategory,
+  PowerBackupType, PreferredRoommateGender, PriceRange,
+  PropertyPhotoCategory, PropertyStatus, RenovationStage,
+  RenterVerificationStatus, Role, RoomArrangement, RoomType,
+  ScoreBucket, SleepSchedule, SmokingPreference, SocialEnvironment,
+  WorkSchedule.
+
+Representative examples:
+
+  Role                    ADMIN, RENTER, TENANT
+  PropertyStatus          e.g., DRAFT, LIVE/PUBLISHED, INACTIVE
+  ConditionStatus         EXCELLENT, GOOD, BAD
+  LocationRating          BAD, GOOD, EXCELLENT
+  SocialEnvironment       UNFRIENDLY, NEUTRAL, FRIENDLY
+  InquiryStatus           e.g., PENDING, RESPONDED, CLOSED
+  OutageStatus            e.g., ACTIVE, RESOLVED
+  RenterVerificationStatus e.g., UNVERIFIED, PENDING, VERIFIED
+
+Using enumerations rather than free-text strings for these fields
+prevents data-entry drift (e.g., "Excellent" vs "excellent" vs "EXCLNT")
+and allows both the database (via constrained columns) and the
+match-scoring engine (via exhaustive, compiler-checked `switch`
+expressions) to treat these values safely and consistently.
+
+
+
+
+================================================================================
+END OF REPORT
+================================================================================
+
