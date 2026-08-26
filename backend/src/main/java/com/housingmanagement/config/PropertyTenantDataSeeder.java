@@ -1,6 +1,7 @@
 package com.housingmanagement.config;
 
 import com.housingmanagement.entity.Property;
+import com.housingmanagement.entity.PropertyPhoto;
 import com.housingmanagement.entity.TenantProfile;
 import com.housingmanagement.entity.User;
 import com.housingmanagement.enums.CleanlinessLevel;
@@ -13,12 +14,14 @@ import com.housingmanagement.enums.GuestPolicy;
 import com.housingmanagement.enums.HouseSocialVibe;
 import com.housingmanagement.enums.LocationRating;
 import com.housingmanagement.enums.PetsPreference;
+import com.housingmanagement.enums.PropertyPhotoCategory;
 import com.housingmanagement.enums.PropertyStatus;
 import com.housingmanagement.enums.Role;
 import com.housingmanagement.enums.SleepSchedule;
 import com.housingmanagement.enums.SmokingPreference;
 import com.housingmanagement.enums.SocialEnvironment;
 import com.housingmanagement.enums.WorkSchedule;
+import com.housingmanagement.repository.PropertyPhotoRepository;
 import com.housingmanagement.repository.PropertyRepository;
 import com.housingmanagement.repository.TenantProfileRepository;
 import com.housingmanagement.repository.UserRepository;
@@ -46,6 +49,7 @@ public class PropertyTenantDataSeeder implements CommandLineRunner {
     private static final String SEED_EMAIL_DOMAIN = "@seed.housingmanagement.com";
 
     private final PropertyRepository propertyRepository;
+    private final PropertyPhotoRepository propertyPhotoRepository;
     private final UserRepository userRepository;
     private final TenantProfileRepository tenantProfileRepository;
     private final PasswordEncoder passwordEncoder;
@@ -53,6 +57,7 @@ public class PropertyTenantDataSeeder implements CommandLineRunner {
     @Override
     public void run(String... args) {
         seedProperties();
+        seedFeaturedProperties();
         seedTenants();
     }
 
@@ -63,6 +68,31 @@ public class PropertyTenantDataSeeder implements CommandLineRunner {
         List<Property> properties = PROPERTY_SEEDS.stream().map(PropertyTenantDataSeeder::toProperty).toList();
         propertyRepository.saveAll(properties);
         log.info("Seeded {} dev properties", properties.size());
+    }
+
+    // Curated example listings across varied, non-metro locations (beach, hill station, heritage
+    // city, lake town) — each seeded with real PropertyPhoto rows (see generate-seed-images.sh)
+    // so the public /browse page's slideshow/lightbox never falls back to the no-photo
+    // placeholder for these. Seeded separately from PROPERTY_SEEDS/seedProperties() so it still
+    // runs even on a database that already has the original 20 (no-photo) listings.
+    private void seedFeaturedProperties() {
+        if (propertyRepository.existsByTitle(FEATURED_PROPERTY_SEEDS.get(0).title())) {
+            return;
+        }
+        for (int i = 0; i < FEATURED_PROPERTY_SEEDS.size(); i++) {
+            Property saved = propertyRepository.save(toProperty(FEATURED_PROPERTY_SEEDS.get(i)));
+            String slug = FEATURED_PROPERTY_SLUGS.get(i);
+            List<PropertyPhoto> photos = List.of(1, 2, 3).stream()
+                    .map(n -> PropertyPhoto.builder()
+                            .property(saved)
+                            .category(PropertyPhotoCategory.PROPERTY_VIEW)
+                            .url("/property-seed-images/" + slug + "/" + n + ".svg")
+                            .sortOrder(n - 1)
+                            .build())
+                    .toList();
+            propertyPhotoRepository.saveAll(photos);
+        }
+        log.info("Seeded {} featured dev properties with photos", FEATURED_PROPERTY_SEEDS.size());
     }
 
     private void seedTenants() {
@@ -272,6 +302,38 @@ public class PropertyTenantDataSeeder implements CommandLineRunner {
                     "Charming 2BHK close to Mysuru Palace and city center.", 3, false, false, true, 2006,
                     ConditionStatus.GOOD, 75, LocationRating.GOOD, CommunityEnvironment.FESTIVE,
                     SocialEnvironment.FRIENDLY, false, false, true, false, false, true, false));
+
+    // Order must line up 1:1 with FEATURED_PROPERTY_SLUGS (used to attach each listing's
+    // generated placeholder photos in seedFeaturedProperties()).
+    private static final List<PropertySeed> FEATURED_PROPERTY_SEEDS = List.of(
+            new PropertySeed("Beachfront Villa in Goa", "7 Candolim Beach Road", "Goa", "Goa",
+                    "403515", "9822011111", new BigDecimal("95000.00"), 4, 4, 2200, PropertyStatus.AVAILABLE,
+                    "Private beachfront villa with an infinity pool steps from the sand.", 2, true, true, false, 2019,
+                    ConditionStatus.EXCELLENT, 96, LocationRating.EXCELLENT, CommunityEnvironment.FESTIVE,
+                    SocialEnvironment.FRIENDLY, true, true, true, true, true, false, true),
+            new PropertySeed("Mountain Cabin in Manali", "14 Old Manali Road", "Manali", "Himachal Pradesh",
+                    "175131", "9805022222", new BigDecimal("28000.00"), 2, 2, 1100, PropertyStatus.AVAILABLE,
+                    "Wooden cabin with mountain views, a fireplace, and a private deck.", 2, false, true, false, 2017,
+                    ConditionStatus.EXCELLENT, 90, LocationRating.EXCELLENT, CommunityEnvironment.SILENT,
+                    SocialEnvironment.FRIENDLY, false, true, false, false, false, false, false),
+            new PropertySeed("City Apartment in Bengaluru", "221 Indiranagar 100 Feet Road", "Bengaluru", "Karnataka",
+                    "560038", "9845033333", new BigDecimal("42000.00"), 2, 2, 1150, PropertyStatus.AVAILABLE,
+                    "Contemporary 2BHK in the heart of Indiranagar with rooftop access.", 8, false, true, false, 2021,
+                    ConditionStatus.EXCELLENT, 91, LocationRating.EXCELLENT, CommunityEnvironment.FESTIVE,
+                    SocialEnvironment.FRIENDLY, true, true, true, true, true, false, true),
+            new PropertySeed("Heritage House in Jodhpur", "9 Navchokiya, Blue City", "Jodhpur", "Rajasthan",
+                    "342001", "9414044444", new BigDecimal("32000.00"), 3, 2, 1600, PropertyStatus.AVAILABLE,
+                    "Restored haveli in the Blue City with carved balconies and a courtyard.", 3, false, false, true, 1998,
+                    ConditionStatus.GOOD, 84, LocationRating.GOOD, CommunityEnvironment.FESTIVE,
+                    SocialEnvironment.FRIENDLY, false, true, false, false, false, false, false),
+            new PropertySeed("Lakeview Cottage in Nainital", "3 Mallital Lake Road", "Nainital", "Uttarakhand",
+                    "263001", "9412055555", new BigDecimal("26000.00"), 2, 1, 950, PropertyStatus.AVAILABLE,
+                    "Charming cottage overlooking Naini Lake with a private garden.", 1, false, true, false, 2014,
+                    ConditionStatus.GOOD, 87, LocationRating.EXCELLENT, CommunityEnvironment.SILENT,
+                    SocialEnvironment.FRIENDLY, false, true, false, false, false, false, false));
+
+    private static final List<String> FEATURED_PROPERTY_SLUGS = List.of(
+            "goa-villa", "manali-cabin", "bengaluru-apartment", "jodhpur-heritage", "nainital-cottage");
 
     private static final List<TenantSeed> TENANT_SEEDS = List.of(
             new TenantSeed("Priya", "Sharma", "priya.sharma1", "9845100001", Gender.FEMALE,

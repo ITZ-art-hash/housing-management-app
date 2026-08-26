@@ -14,6 +14,8 @@ public interface PropertyRepository extends JpaRepository<Property, Long>, JpaSp
 
     List<Property> findAllByStatus(PropertyStatus status);
 
+    boolean existsByTitle(String title);
+
     long countByStatus(PropertyStatus status);
 
     long countByOwner_Id(Long ownerId);

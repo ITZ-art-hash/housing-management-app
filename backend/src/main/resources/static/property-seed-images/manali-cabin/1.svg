@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="533" viewBox="0 0 800 533">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4b6cb7"/>
+      <stop offset="100%" stop-color="#e0eafc"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="533" fill="url(#g)"/>
+  <circle cx="680" cy="90" r="70" fill="#ffffff" opacity="0.15"/>
+  <circle cx="120" cy="450" r="110" fill="#000000" opacity="0.08"/>
+  <text x="400" y="248" font-family="system-ui, sans-serif" font-size="40" font-weight="700" fill="#ffffff" text-anchor="middle">Mountain Cabin</text>
+  <text x="400" y="292" font-family="system-ui, sans-serif" font-size="24" font-weight="500" fill="#ffffff" fill-opacity="0.9" text-anchor="middle">Manali</text>
+  <text x="400" y="478" font-family="system-ui, sans-serif" font-size="18" font-weight="600" fill="#ffffff" fill-opacity="0.85" text-anchor="middle">Exterior view</text>
+</svg>
