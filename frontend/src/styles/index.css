@@ -1037,6 +1037,18 @@ button.view-matches-btn { color: #2d1b4e; }
 .property-slideshow.compact .slideshow-dot { width: 5px; height: 5px; }
 .property-slideshow.compact .slideshow-dot.active { width: 12px; }
 .property-slideshow-viewport { width: 100%; height: 100%; position: relative; overflow: hidden; }
+/* Per-photo fallback when an individual photo's <img> fails to load (broken URL, deleted
+   asset, a non-image file uploaded as a "photo") — fills whatever it's nested in (single-image
+   wrapper or the multi-photo viewport) rather than the fixed placeholder sizing above. */
+.slideshow-image-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #9f7aea;
+  background: #f0e7fb;
+}
 .property-slideshow-image {
   width: 100%;
   height: 100%;

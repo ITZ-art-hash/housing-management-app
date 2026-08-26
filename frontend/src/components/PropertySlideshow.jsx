@@ -8,8 +8,13 @@ const IMAGE_SIZES = '(max-width: 480px) 100vw, (max-width: 768px) 50vw, 320px'
 export default function PropertySlideshow({ photos, intervalMs = 4000, compact = false }) {
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
+  // Tracks photo ids whose <img> failed to load (broken URL, deleted asset, a non-image file
+  // that got uploaded as a "photo" — e.g. a PDF/document). Rendered as the placeholder icon
+  // instead of a broken image, so a single bad photo never breaks the whole card.
+  const [brokenIds, setBrokenIds] = useState(() => new Set())
   const { openLightbox } = useImageLightbox()
   const touchStartX = useRef(null)
+  const markBroken = (id) => setBrokenIds((prev) => (prev.has(id) ? prev : new Set(prev).add(id)))
 
   useEffect(() => {
     if (paused || photos.length < 2) return undefined
@@ -41,15 +46,22 @@ export default function PropertySlideshow({ photos, intervalMs = 4000, compact =
   if (photos.length === 1) {
     return (
       <div className={rootClassName}>
-        <img
-          src={cloudinaryOptimizedUrl(photos[0].url, { width: 600 })}
-          srcSet={cloudinarySrcSet(photos[0].url)}
-          sizes={IMAGE_SIZES}
-          loading="lazy"
-          alt=""
-          className="property-slideshow-image"
-          onClick={() => openFullscreen(0)}
-        />
+        {brokenIds.has(photos[0].id) ? (
+          <div className="slideshow-image-fallback">
+            <ImageIcon width={compact ? 20 : 28} height={compact ? 20 : 28} />
+          </div>
+        ) : (
+          <img
+            src={cloudinaryOptimizedUrl(photos[0].url, { width: 600 })}
+            srcSet={cloudinarySrcSet(photos[0].url)}
+            sizes={IMAGE_SIZES}
+            loading="lazy"
+            alt=""
+            className="property-slideshow-image"
+            onClick={() => openFullscreen(0)}
+            onError={() => markBroken(photos[0].id)}
+          />
+        )}
       </div>
     )
   }
@@ -79,15 +91,22 @@ export default function PropertySlideshow({ photos, intervalMs = 4000, compact =
       onTouchEnd={onTouchEnd}
     >
       <div className="property-slideshow-viewport">
-        <img
-          src={cloudinaryOptimizedUrl(photos[index].url, { width: 600 })}
-          srcSet={cloudinarySrcSet(photos[index].url)}
-          sizes={IMAGE_SIZES}
-          loading="lazy"
-          alt=""
-          className="property-slideshow-image"
-          onClick={() => openFullscreen(index)}
-        />
+        {brokenIds.has(photos[index].id) ? (
+          <div className="slideshow-image-fallback">
+            <ImageIcon width={compact ? 20 : 28} height={compact ? 20 : 28} />
+          </div>
+        ) : (
+          <img
+            src={cloudinaryOptimizedUrl(photos[index].url, { width: 600 })}
+            srcSet={cloudinarySrcSet(photos[index].url)}
+            sizes={IMAGE_SIZES}
+            loading="lazy"
+            alt=""
+            className="property-slideshow-image"
+            onClick={() => openFullscreen(index)}
+            onError={() => markBroken(photos[index].id)}
+          />
+        )}
       </div>
 
         <button type="button" className="slideshow-arrow slideshow-arrow-left" onClick={goPrev} aria-label="Previous photo">

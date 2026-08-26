@@ -14,7 +14,7 @@ export default function ProtectedRoute({ children, requireAdmin = false, allow =
     return <p className="muted center">Loading…</p>
   }
   if (!user) {
-    return <Navigate to="/login" replace />
+    return <Navigate to="/register" replace />
   }
   if (requireAdmin && !isAdmin) {
     return <Navigate to="/" replace />
